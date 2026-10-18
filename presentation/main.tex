@@ -1,0 +1,1467 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,graphicx,array}
+\usepackage{url}
+\usepackage{tikz}
+
+\usetheme{CambridgeUS}
+\setbeamertemplate{navigation symbols}{}
+\usefonttheme{professionalfonts}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ones}{\mathbf 1}
+\DeclareMathOperator{\gap}{gap}
+\newcommand{\compactmath}{\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}}
+
+\newcommand{\Figure}[3]{%
+  \IfFileExists{#3}{%
+    \includegraphics[width=#1,height=#2,keepaspectratio]{#3}%
+  }{%
+    \fbox{\parbox[c][#2][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{%
+      \centering\scriptsize\color{gray}\nolinkurl{#3}}}%
+  }}
+\newcommand{\divider}[1]{%
+  \begin{frame}[plain,noframenumbering]
+    \centering\Huge\usebeamercolor[fg]{structure}#1
+  \end{frame}}
+\title[Approximate Nash equilibria]{Approximate Nash Equilibria\\in Two-player Zero-Sum Matrix Games}
+\subtitle{Classical and Quantum Algorithms}
+\author[M. Mattioli]{Michele Mattioli}
+\institute[University of Pisa]{University of Pisa\\Algorithmic Game Theory Seminar}
+\date{}
+\titlegraphic{\includegraphics[height=1.4cm]{figures/unipi-logo.png}}
+
+\AtBeginSection[]{\divider{\insertsectionhead}}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \centering
+  \titlepage
+\end{frame}
+
+
+\section{Setting}
+\begin{frame}{Zero-sum matrix games}
+  \small
+\textbf{Characterization:} $u_A(x,y)+u_B(x,y)=0$ for every $(x,y)\in\Delta_m\times\Delta_n$.
+  \[A\in[-1,1]^{m\times n}\]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \textbf{Alice: rows}
+      \begin{itemize}
+        \item Pure strategy $i\in[m]$, payoff $A_{ij}$.
+        \item Mixed strategy $x\in\Delta_m$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Bob: columns}
+      \begin{itemize}
+        \item Pure strategy $j\in[n]$, payoff $-A_{ij}$.
+        \item Mixed strategy $y\in\Delta_n$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \begin{block}{Expected utilities}
+  \[
+    h(x,y):=u_A(x,y)
+      =\sum_{i=1}^{m}\sum_{j=1}^{n}x_i y_j A_{ij}
+      =x^\top Ay,
+    \qquad u_B(x,y)=-h(x,y).
+  \]
+  Alice maximizes $h$ over $x$; Bob minimizes $h$ over $y$.
+\end{block}  {\footnotesize $\Delta_k=\{p\in\R^k:p\ge0,\ \sum_{i=1}^k p_i=1\}$,
+  \quad $[k]=\{1,\ldots,k\}$.}
+\end{frame}
+
+
+
+
+\begin{frame}{Best responses}
+  \small\compactmath
+    \textbf{Fix Bob's strategy $y$.} Alice can obtain at most \textcolor{blue}{(best response of Alice)}
+  \[
+    U(y) := \max_{x\in\Delta_m}h(x,y) = \max_{i\in[m]}(Ay)_i.
+  \]
+    A linear function over a simplex ($\Delta_m$) attains its maximum and minimum at a vertex ($e_1, \dots, e_m$).
+  \vspace{7mm}
+    \par\textbf{Fix Alice's strategy $x$.} Bob can limit Alice's payoff to 
+    \textcolor{blue}{(best response of Bob)}
+  \[
+    L(x) := \min_{y\in\Delta_n}h(x,y) = \min_{j\in[n]}(A^\top x)_j.
+  \]
+    Symmetrically as above. $\implies$ Against a fixed strategy, a  mixed one is never strictly 
+    better than the best available pure strategy. 
+  \vspace{3mm}
+\end{frame}
+
+
+
+
+\begin{frame}{Lower value, upper value, and weak duality}
+  \small\compactmath
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Lower value: Alice's guarantee}
+      \[\underline v:=\max_{x\in\Delta_m}L(x)
+        =\max_x\min_y h(x,y).\]
+      Largest payoff Alice can guarantee against every Bob strategy.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Upper value: Bob's guarantee}
+      \[\overline v:=\min_{y\in\Delta_n}U(y)
+        =\min_y\max_x h(x,y).\]
+      Smallest upper bound that Bob can enforce on on Alice's payoff.
+    \end{column}
+  \end{columns}
+  \begin{block}{Proposition: weak duality}
+    For every matrix game, $\underline v\le\overline v$.
+  \end{block}
+\textbf{Proof sketch.}
+For every $x\in\Delta_m$ and $y\in\Delta_n$,
+\[
+  \min_{j\in[n]}(A^\top x)_j
+  \le \sum_{j=1}^{n} y_j(A^\top x)_j
+  = h(x,y)
+  = \sum_{i=1}^{m} x_i(Ay)_i
+  \le \max_{i\in[m]}(Ay)_i.
+\]
+Both inequalities bound a convex combination by its extreme terms.
+Thus $L(x)\le U(y)$ for all $x,y$.
+
+Taking $x^*,y^*$ which achieve $\max_{x\in\Delta_m}L(x)$ and $\min_{y\in\Delta_n}U(y)$, 
+respectively, the thesis follows.
+\end{frame}
+
+
+
+
+\begin{frame}{Minimax and the fundamental inequalities}
+  \begin{block}{Minimax theorem (von Neumann)}
+    Every finite two-player zero-sum matrix game has a value $v^*$:
+    \[
+      \max_{x\in\Delta_m}\min_{y\in\Delta_n}h(x,y)
+      =\min_{y\in\Delta_n}\max_{x\in\Delta_m}h(x,y),
+      \qquad \underline v=v^*=\overline v.
+    \]
+  \end{block}
+  \small
+    For $A\in[-1,1]^{m\times n}$ and every $(x,y)\in\Delta_m\times\Delta_n$, two \alert{fundamental inequalities}
+  \[
+    \boxed{-1\le L(x)\le h(x,y)\le U(y)\le1}
+  \]
+  \[
+    \boxed{-1\le L(x)\le\underline v=v^*=\overline v\le U(y)\le1}.
+  \]
+  Here $h(x,y)=x^\top Ay=y^\top A^\top x$.
+  All payoffs are averages of entries in $[-1,1]$.
+  \vspace{2mm}
+  \par Both $h(x,y)$ and $v^*$ lie in $[L(x),U(y)]$. Their ordering can vary.
+\end{frame}
+
+
+
+
+\begin{frame}{Nash equilibrium and the duality gap}
+  \small\compactmath
+  \begin{block}{Definition: Nash equilibrium}
+    Neither player can improve their utility by changing only their strategy:
+    \[
+      h(x,y^*)\le h(x^*,y^*)\le h(x^*,y)
+      \quad\text{for all }x\in\Delta_m,\ y\in\Delta_n.
+    \]
+    Equivalently, $U(y^*)=h(x^*,y^*)=L(x^*)$.
+  \end{block}
+  \textbf{Definition: duality gap}
+  \[
+    \boxed{\gap(x,y):=U(y)-L(x)\ge0}.
+  \]
+  It is the sum of the players' possible unilateral improvements:
+  \[
+    \gap(x,y)=\underbrace{U(y)-h(x,y)}_{\text{Alice's gain}}
+      +\underbrace{h(x,y)-L(x)}_{\text{Bob's gain}}.
+  \]
+  \textbf{Exact certificate:} $\gap(x,y)=0\iff(x,y)$ is a Nash equilibrium.
+  In that case, $L(x)=h(x,y)=v^*=U(y)$.
+  \note{Report Definition 2.6 and Proposition 2.7. Each improvement is
+  nonnegative. Their sum vanishes exactly when both players are best responding.}
+\end{frame}
+
+
+
+
+
+
+\begin{frame}{Approximate equilibria and approximate optimality}
+  Fix $\eps>0$ and a candidate pair $(x^*,y^*)$.
+  \small\compactmath
+  \begin{block}{Definition: $\eps$-Nash equilibrium}
+    Neither player can gain more than $\eps$ by a unilateral deviation:
+    \[
+      U(y^*)-h(x^*,y^*)\le\eps,
+      \qquad h(x^*,y^*)-L(x^*)\le\eps.
+    \]
+  \end{block}
+  \begin{block}{Definition: $\eps$-optimal pair of strategies}
+    Each strategy guarantees the game value up to additive error $\eps$:
+    \[
+      U(y^*)-v^*\le\eps,\qquad v^*-L(x^*)\le\eps.
+    \]
+    Equivalently, componentwise,
+    \[
+      Ay^*\le(v^*+\eps)\ones_m,\qquad
+      A^\top x^*\ge(v^*-\eps)\ones_n.
+    \]
+  \end{block}
+  \textbf{Relation.} An $\eps$-optimal pair is a $2\eps$-Nash equilibrium;
+  an $\eps$-Nash equilibrium is a $2\eps$-optimal pair.
+  \par{\footnotesize At $\eps=0$, both definitions coincide with Nash equilibrium.}
+\end{frame}
+
+
+
+
+
+\begin{frame}{The gap certificate}
+  \small
+  \setlength{\abovedisplayskip}{3pt}
+  \setlength{\belowdisplayskip}{3pt}
+  \setlength{\abovedisplayshortskip}{2pt}
+  \setlength{\belowdisplayshortskip}{2pt}
+
+  \begin{block}{Lemma: a sufficient condition for both guarantees}
+    If $\gap(x,y)\le\eps$, then $(x,y)$ is both an
+    $\eps$-Nash equilibrium and an $\eps$-optimal pair.
+  \end{block}
+
+  Write $L=L(x)$, $U=U(y)$ and $h=h(x,y)$.
+  The fundamental inequalities give
+  \[
+    L\le h\le U,\qquad L\le v^*\le U.
+  \]
+  Each error is therefore at most $U-L=\gap(x,y)$:
+  \[
+    \begin{aligned}
+      0\le U-h   &\le U-L\le\eps,
+      &0\le h-L   &\le U-L\le\eps,\\
+      0\le U-v^* &\le U-L\le\eps,
+      &0\le v^*-L &\le U-L\le\eps.
+    \end{aligned}
+  \]
+
+  \begin{block}{Computational consequence}
+    Certify success by checking $
+      \gap(x,y)=
+      \max_{i\in[m]}(Ay)_i-\min_{j\in[n]}(A^\top x)_j
+      \le\eps.
+    $ \textbf{The value $v^*$ is not needed.}
+  \end{block}
+
+  \vspace{-1mm}
+  {\footnotesize
+    Direct gap evaluation can require reading the whole matrix.
+    Later algorithms reuse maintained scores to check their stopping
+    condition without an additional full matrix scan.
+  }
+\end{frame}
+
+
+
+
+
+
+\begin{frame}{Normalizing payoffs to $[-1,1]$}
+  \small\compactmath
+  Let $A\in[L,R]^{m\times n}$ with $L<R$.
+
+  \textbf{1. Affine transformation and its inverse}
+  \[
+    f(a)=\frac{2}{R-L}\,a-\frac{L+R}{R-L},
+    \qquad
+    f^{-1}(b)=\frac{R-L}{2}\,b+\frac{L+R}{2}.
+  \]
+  Since $f$ is increasing and $f(L)=-1$, $f(R)=1$,
+  it maps $[L,R]$ onto $[-1,1]$.
+
+  \vspace{2mm}
+  \textbf{2. Apply the transformation entrywise}
+  \[
+    B=f(A)
+      =\frac{2}{R-L}\,A
+       -\frac{L+R}{R-L}\,\ones_m\ones_n^\top
+      \in[-1,1]^{m\times n}.
+  \]
+
+\textbf{3. Accuracy in the original game}
+\begin{center}
+  An $\eps$-optimal pair for $B$ is a
+  $\displaystyle\frac{R-L}{2}\eps$-optimal pair for $A$.
+\end{center}
+\end{frame}
+
+
+
+
+
+
+\section{Approximation and randomization}
+
+\begin{frame}{Exact solution and entry-query access}
+  \small\compactmath
+
+  \textbf{Entry-query model:}
+    the algorithm obtains information about $A$ only through calls to a function
+  \[
+    O_A(i,j)=A_{ij},
+    \qquad Q=\text{number of oracle calls}.
+  \]
+  Arithmetic, comparisons and internal memory operations
+  do not contribute to $Q$.
+
+  \begin{block}{Lower bound for exact classical computation}
+    Computing an exact equilibrium or exact game value requires
+    $\Omega(mn)$ entry queries in the worst case, including expected
+    queries for randomized algorithms that are always correct.
+  \end{block}
+
+  \alert{Several matrices can agree on all observed entries,
+  while their unqueried entries provide different exact answers.}
+
+  \vspace{2mm}
+  \begin{itemize}
+    \item Writing down explicitely the constraints of a LP already
+      processes $\Theta(mn)$ coefficients.
+    \item A lower bound in the query model extends directly to the RAM model.
+  \end{itemize}
+
+  \vspace{2mm}
+    \textbf{\alert{First relaxation: allow an additive error $\eps$.}}
+\end{frame}
+
+
+\begin{frame}{Approximation is not enough}
+  \small\compactmath
+
+  \begin{block}{Theorem: deterministic query lower bound}
+    Let $m\ge2$ and $r=\lfloor m/2\rfloor$.
+    Any deterministic algorithm that, for every
+    $A\in\{-1,+1\}^{m\times n}$, returns an estimate $\widehat v$ of the value satisfying
+    \[
+      |\widehat v-v^*|<\tfrac12
+    \]
+    must inspect \textbf{more than $rn$ entries} in the worst case.
+    Thus its query complexity is $\Omega(mn)$.
+  \end{block}
+
+  \textbf{Information-theoretic proof idea:}
+  too few answers leave, at least, two possible matrices whose values
+  differ by at least $1$.
+  No amount of internal computation can resolve this ambiguity.
+
+  \vspace{2mm}
+  \begin{itemize}
+    \item Queries may depend on previous answers.
+      Repeated queries can be replaced by cached answers.
+    \item An adversary chooses consistent answers while keeping
+      both completions possible.
+  \end{itemize}
+
+  \textbf{Why $\{-1,+1\}$ suffices:}
+  an algorithm for all $[-1,1]$ games must also solve this restricted family.
+\end{frame}
+
+
+\begin{frame}{We need randomization}
+  \small\compactmath
+
+  \textbf{Proof idea: insufficient information.}
+  Fix any deterministic algorithm.
+  An adversary answers its queries such that, after at most
+  $rn$ queries, two matrices $A'$, $A''$ remain compatible with every answer:
+  \[
+    v_{A'}^*\ge0,\qquad v_{A''}^*=-1,
+    \qquad r=\lfloor m/2\rfloor.
+  \]
+
+  \begin{itemize}
+    \item \textbf{Same observations:} the algorithm makes the same
+        stopping decision and returns the same estimate on both games (it is deterministic).
+    \item \textbf{Different values:} that estimate cannot have error
+      strictly below $1/2$ for both.
+  \end{itemize}
+
+  \begin{block}{Consequence}
+    A deterministic algorithm guaranteeing this accuracy on every input
+    requires $\Omega(mn)$ queries in the worst case.
+    Internal computation cannot replace the missing information.
+  \end{block}
+
+  \vspace{2mm}
+    \textbf{\alert{Second relaxation: perform randomized queries.}}
+
+  \medskip
+  \textbf{Goal for square games:}
+  Asymptotically expected sublinear queries: $\mathbb E[Q]=o(n^2)$ as $n\to\infty$, with a fixed accuracy $\eps* > 0$.
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Skew-symmetric algorithm}
+
+\begin{frame}{Skew-symmetry: one strategy for both players}
+  \small\compactmath
+  \[
+    M\in[-1,1]^{N\times N},\qquad M=-M^\top
+    \quad(M_{ij}=-M_{ji}).
+  \]
+  \begin{block}{Fact: the game value is zero}
+    For every $q\in\Delta_N$, $q^\top Mq=-q^\top Mq=0$.
+    Hence $L(q)\le0\le U(q)$, so minimax gives $v^*=0$.
+  \end{block}
+  \textbf{Reduced task:} find $q\in\Delta_N$ with $Mq\le\eps\ones_N$.
+  \[
+    U(q)=\max_i(Mq)_i\le\eps,\qquad
+    L(q)=\min_j(M^\top q)_j=-\max_i(Mq)_i\ge-\eps.
+  \]
+  Thus $q$ is $\eps$-optimal for \textbf{both players}.
+  Since $h(q,q)=0$, the pair $(q,q)$ is also an $\eps$-Nash equilibrium.
+
+\end{frame}
+
+\begin{frame}{Randomized fictitious play: pseudocode}
+  \small\compactmath
+  \textbf{Input:} skew-symmetric $M\in[-1,1]^{N\times N}$,
+  $\eps\in(0,1]$.
+  \par\textbf{Output:} mixed strategy $q\in\Delta_N$
+  such that $Mq\le\eps\ones_N$.
+  \vspace{3mm}
+  \begingroup
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}l@{}}
+    $X\gets0_N,\quad U\gets0_N,\quad
+      p\gets\ones_N/N,\quad t\gets0$.\\
+    \textbf{repeat}\\
+    \quad Sample $k\in[N]$ with probability $p_k$.\\
+    \quad $X\gets X+e_k$.\\
+    \quad $U\gets U+Me_k$.\\
+    \quad $W\gets\displaystyle\sum_{r=1}^N
+      p_r\exp(\eps M_{rk}/2)$.\\
+    \quad $p_i\gets p_i\exp(\eps M_{ik}/2)/W
+      \quad\text{for every }i\in[N]$.\\
+    \quad $t\gets t+1$.\\
+    \textbf{until} $\max_{i\in[N]}U_i\le t\eps$.\\
+    \textbf{return} $q\gets X/t$.\\
+  \end{tabular}
+  \endgroup
+\end{frame}
+
+\begin{frame}{How the algorithm works}
+  \small\compactmath
+  \textbf{Build a strategy by repeatedly sampling actions.}
+  Initially, every pure strategy has the same probability.
+  \begin{enumerate}
+    \item \textbf{Choose a pure strategy.}
+      Sample $k$ according to current probability $p_k$.
+    \item \textbf{Record its effect.}
+      Increase $X_k$ and add column $Me_k = M_k$ to $U$.
+      The score $U_i$ is the total payoff of action $i$ against all sampled actions.
+    \item \textbf{Adjust future choices.}
+      Give larger sampling probabilities to actions with larger cumulative payoffs.
+    \item \textbf{Check the empirical strategy.}
+      Stop when no pure action obtains more than $\eps$ against the distribution
+      of sampled actions.
+  \end{enumerate}
+  \begin{block}{The output averages the sampled actions}
+    \[
+      q_i(t)=\frac{X_i(t)}{t},\qquad
+      \frac{U_i(t)}{t}=(Mq(t))_i.
+    \]
+  \end{block}
+\end{frame}
+
+\begin{frame}{Gibbs sampling and correctness}
+  \small\compactmath
+  \setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+  \textbf{Boltzmann--Gibbs distribution.}
+  Replace exact best responses with samples from
+  \[
+    G_\eta(z)_i=\frac{\exp(\eta z_i)}{\sum_{r=1}^N\exp(\eta z_r)},
+    \qquad \eta>0.
+  \]
+  \begin{itemize}
+    \item Larger scores receive larger probabilities; every action remains possible.
+    \item Small $\eta$ gives nearly uniform sampling; large $\eta$ concentrates
+      probability on the maximizers.
+  \end{itemize}
+  \begin{block}{Proposition: maintained invariants}
+    \[
+      U(t)=MX(t),\qquad p(t)=G_{\eps/2}(U(t)).
+    \]
+    The multiplicative update maintains these sampling probabilities.
+  \end{block}
+  \begin{block}{Correctness at termination}
+    The stopping condition guarantees $q=X(t)/t\in\Delta_N$ with
+    $Mq\le\eps\ones_N$. Hence $q$ is $\eps$-optimal for both players.
+  \end{block}
+\end{frame}
+
+
+\begin{frame}{Controlling the number of iterations}
+  \small\compactmath
+  \textbf{A potential function.}
+  We summarize the current state of the algorithm in one nonnegative number:
+  \[
+    \Phi(t)=\sum_{i=1}^N\exp\!\left(\frac{\eps U_i(t)}2\right),
+    \qquad \Phi(0)=N.
+  \]
+  \begin{itemize}
+    \item An upper bound for $\Phi(t)$ implies an upper bound for the largest cumulative payoff $\max_i U_i(t)$.
+    \item We can bound the \textbf{expected growth} of the potential.
+
+  \end{itemize}
+  \begin{block}{Theorem: constant probability of stopping}
+    For $N\ge8$ and $\eps\in(0,1]$, set
+    $t^*=\left\lceil4\eps^{-2}\log N\right\rceil$.
+    A run stops within $t^*$ iterations with probability at least $1/2$.
+    Every strategy returned at stopping is correct.
+  \end{block}
+\end{frame}
+
+
+
+\begin{frame}{Expected iterations and sequential cost}
+  \small\compactmath
+  \textbf{Independent trials.}
+  Run for at most $t^*$ iterations.
+  If the stopping condition is reached, return the strategy.
+  Otherwise, discard the computed mixed strategy and restart.
+
+  Let $R$ count trials and $I$ count total iterations. Then $ I\le t^*R.$
+  Success probability at least $1/2$ gives $\mathbb E[R]\le2$. Taking expectations,
+  \[
+    \boxed{\mathbb E[I]\le t^*\mathbb E[R]\le2t^*
+      =O(\eps^{-2}\log N)}.
+  \]
+  \textbf{Cost per iteration.}
+  One column of $M$: $N$ entry queries. Sampling, score updates,
+  normalization and the stopping test require $O(N)$ RAM cost.
+  \begin{block}{Theorem: expected sequential complexity}
+    The final algorithm returns an $\eps$-optimal strategy for both players
+    with probability one, using
+    \[
+      \boxed{\mathbb E[Q]=O(\eps^{-2}N\log N)},\qquad
+      \boxed{\mathbb E[T_{\rm RAM}]=O(\eps^{-2}N\log N)}.
+    \]
+  \end{block}
+  {\footnotesize Las Vegas: always correct, random running time. Unit-cost arithmetic,
+  exponentials and sampling.}
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{General matrix games}
+
+\begin{frame}{General games and positive payoff normalization}
+  \small\compactmath
+  \textbf{Setting:} $A\in[-1,1]^{m\times n}$, $\eps\in(0,1]$.
+  Find an $\eps$-optimal pair $(\bar x,\bar y)\in\Delta_m\times\Delta_n$:
+  \[
+    U(\bar y)-v^*\le\eps,\qquad v^*-L(\bar x)\le\eps.
+  \]
+  \textbf{Positive payoffs.} Apply the increasing affine map entrywise:
+  \[
+    f(a)=\frac14a+\frac34,\qquad f^{-1}(b)=4b-3,
+  \]
+  \[
+    A'=\frac14A+\frac34E\in[1/2,1]^{m\times n},
+    \qquad E=\ones_m\ones_n^\top.
+  \]
+  \begin{block}{Proposition: normalization preserves the problem}
+    Exact optimal strategies are unchanged.
+    An $\eps'$-optimal pair for $A'$ is a $4\eps'$-optimal pair for $A$.
+    Thus a target error $\eps$ in $A$ requires error at most $\eps/4$ in $A'$.
+  \end{block}
+  {\footnotesize Strictly positive payoffs will ensure that both extracted
+  strategy blocks have positive mass. Only constant factors change.}
+\end{frame}
+
+\begin{frame}{The skew-symmetric block construction}
+  \small\compactmath
+  Set $N=m+n+1$ and define $B\in[-1,1]^{N\times N}$:
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \[
+        B=\begin{pmatrix}
+          0&A'&-\ones_m\\
+          -{A'}^\top&0&\ones_n\\
+          \ones_m^\top&-\ones_n^\top&0
+        \end{pmatrix}.
+      \]
+      Opposite blocks are negative transposes, so $B=-B^\top$.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.85cm,y=0.68cm,
+          every node/.style={font=\footnotesize}]
+        \fill[blue!7] (2,1) rectangle (3.6,2.6);
+        \fill[blue!7] (0,0) rectangle (2,1);
+        \draw[black!70] (0,-0.65) rectangle (4.4,2.6);
+        \draw[black!70] (2,-0.65)--(2,2.6) (3.6,-0.65)--(3.6,2.6);
+        \draw[black!70] (0,0)--(4.4,0) (0,1)--(4.4,1);
+        \node at (1,1.8) {$0$};
+        \node at (2.8,1.8) {$A'$};
+        \node at (4,1.8) {$-\ones_m$};
+        \node at (1,0.5) {$-{A'}^\top$};
+        \node at (2.8,0.5) {$0$};
+        \node at (4,0.5) {$\ones_n$};
+        \node at (1,-0.325) {$\ones_m^\top$};
+        \node at (2.8,-0.325) {$-\ones_n^\top$};
+        \node at (4,-0.325) {$0$};
+        \node[blue] at (1,2.95) {$m$};
+        \node[blue] at (2.8,2.95) {$n$};
+        \node[blue] at (4,2.95) {$1$};
+        \node[blue] at (-0.35,1.8) {$m$};
+        \node[blue] at (-0.35,0.5) {$n$};
+        \node[blue] at (-0.35,-0.325) {$1$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \textbf{One mixed strategy, three blocks:}
+  \[
+    u=\begin{pmatrix}x\\y\\z\end{pmatrix}\in\Delta_N,
+    \quad x\in\R_{\ge0}^m,\quad y\in\R_{\ge0}^n,\quad z\ge0,
+    \quad \ones_m^\top x+\ones_n^\top y+z=1.
+  \]
+  $x$ and $y$ will become Alice's and Bob's strategies after normalization.
+  The scalar $z$ is an auxiliary coordinate.
+\end{frame}
+
+\begin{frame}{Extracting strategies from the block game}
+  \small\compactmath
+  Apply the skew-symmetric algorithm $\mathcal A$ to $B$:
+  \[
+    u=\mathcal A(B,\gamma)=(x,y,z)^\top\in\Delta_N,
+    \qquad Bu\le\gamma\ones_N.
+  \]
+  Write $\alpha=\ones_m^\top x$, $\beta=\ones_n^\top y$ and let $v^*$ be the value of $A'$.
+  \vspace{1mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \textbf{Constraints from the block game}
+      \[
+        \begin{aligned}
+          A'y&\le(z+\gamma)\ones_m,\\
+          {A'}^\top x&\ge(z-\gamma)\ones_n,\\
+          \alpha&\le\beta+\gamma,\\
+          \alpha+\beta+z&=1,\quad x,y,z\ge0.
+        \end{aligned}
+      \]
+    These inequalities ensure that normalizing $x$ and $y$ produces mixed strategies with 
+    controlled approximation errors.
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Proposition: extraction guarantees}
+        If $0<\gamma<1/5$, then $\alpha,\beta>0$ and
+        \[
+          \bar x=\frac{x}{\alpha}\in\Delta_m,
+          \qquad\bar y=\frac{y}{\beta}\in\Delta_n
+        \]
+        satisfy
+        \[
+          \begin{aligned}
+            U_{A'}(\bar y)-v^*&\le\frac{9\gamma}{1-3\gamma},\\[3pt]
+            v^*-L_{A'}(\bar x)&\le\frac{12\gamma}{1-5\gamma}.
+          \end{aligned}
+        \]
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{General matrix game: pseudocode}
+  \small\compactmath
+  \textbf{Input:} $A\in[-1,1]^{m\times n}$, $\eps\in(0,1]$.
+  \par\textbf{Output:} an $\eps$-optimal pair
+  $(\bar x,\bar y)\in\Delta_m\times\Delta_n$ for $A$.
+  \vspace{3mm}
+  \begingroup
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l@{}}
+    Choose a fixed constant $c>0$ small enough; for example, $c=1/100$.\\
+    $\gamma\gets c\eps$.\\
+    $A'\gets\frac14A+\frac34\ones_m\ones_n^\top$.\\[2pt]
+    $B\gets\begin{pmatrix}
+      0&A'&-\ones_m\\
+      -{A'}^\top&0&\ones_n\\
+      \ones_m^\top&-\ones_n^\top&0
+    \end{pmatrix}$.\\[3pt]
+    $u=(x,y,z)^\top\gets\mathcal A(B,\gamma)$.\\
+    $\alpha\gets\ones_m^\top x,\qquad\beta\gets\ones_n^\top y$.\\
+    \textbf{return} $\bar x\gets x/\alpha,\qquad\bar y\gets y/\beta$.\\
+  \end{tabular}
+  \endgroup
+  \vspace{2mm}
+\par{\footnotesize
+    \textbf{$A'$ and $B$ are evaluated on demand, without constructing them explicitly.
+  Each entry of $B$ requires at most one query to $A$.
+    This avoids reading all $mn$ entries before running the algorithm.}
+}
+\end{frame}
+
+\begin{frame}{How the reduction works}
+  \small\compactmath
+  \begin{enumerate}
+    \item \textbf{Make payoffs positive.}
+      Shift and scale $A$ to $A'\in[1/2,1]^{m\times n}$.
+      The strategies stay the same; payoff errors rescale by a factor of $4$.
+    \item \textbf{Combine the two players in one skew game.}
+      The blocks $A'$ and $-{A'}^\top$ represent opposite payoffs.
+    \item \textbf{Reuse the skew-symmetric algorithm.}
+      Compute one distribution $u=(x,y,z)^\top$ over the $m+n+1$ actions,
+      with accuracy $\gamma=c\eps$.
+    \item \textbf{Recover two mixed strategies.}
+      Divide $x$ and $y$ by their positive masses.
+      Return $(x/\alpha,y/\beta)$ and discard the auxiliary coordinate $z$.
+  \end{enumerate}
+  \begin{block}{Why the accuracy parameter is smaller}
+    Choose $c$ to cover both the extraction loss and the factor $4$
+    from restoring the original payoff scale.
+    Then the returned pair is $\eps$-optimal for $A$.
+  \end{block}
+\end{frame}
+
+\begin{frame}{General case: expected sequential complexity}
+  \small\compactmath
+  \textbf{Dimension and accuracy:}
+  $N=m+n+1$, $\gamma=c\eps$ for the chosen constant $c$.
+  \par Expected total iterations:
+  \[
+    O(\gamma^{-2}\log N)=O(\eps^{-2}\log(m+n)).
+  \]
+  \textbf{Access and work per iteration.}
+  \begin{itemize}
+    \item Evaluate entries of $B$ on demand, using at most one query to $A$ each.
+    \item One column and the state updates cost $O(m+n)$ queries and RAM time.
+  \end{itemize}
+  \begin{block}{Theorem: general Grigoriadis--Khachiyan bound}
+    The algorithm returns an $\eps$-optimal pair for $A$ with probability one, using
+    \[
+      \boxed{\mathbb E[Q]=O\!\left(\frac{(m+n)\log(m+n)}{\eps^2}\right)}.
+    \]
+    The expected sequential RAM time has the same bound.
+  \end{block}
+  {\footnotesize For $m=n$ and fixed $\eps$: $O(n\log n)=o(n^2)$ expected cost.
+  Same unit-cost RAM assumptions.}
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% QUANTUM ALGORITHM
+\section{Quantum algorithm}
+
+
+% Slide 1
+\begin{frame}{Quantum improvement: faster Gibbs sampling}
+  \small\compactmath
+
+  \textbf{Setting:} $A\in[-1,1]^{m\times n}$,
+  accuracy $\eps\in(0,1]$, failure probability $\delta\in(0,1)$.
+  We seek strategies with $\gap(\bar x,\bar y)\le\eps$.
+
+  \begin{block}{The same outer structure}
+    Sample one action per player, update their cumulative counts,
+    and return the empirical strategies after a prescribed number of rounds.
+    The quantum improvement is \textbf{faster approximate Gibbs sampling}.
+  \end{block}
+
+  \textbf{Assumptions:}
+  \begin{itemize}
+    \item \textbf{Quantum queries to $A$:}
+      $O_A|i\rangle|j\rangle|0\rangle
+      =|i\rangle|j\rangle|A_{ij}\rangle$,
+      also acting on superpositions of indices.
+
+    \item \textbf{QCRAM for internal data:}
+      classical values can be updated classically
+      and read in quantum superposition.
+  \end{itemize}
+
+  \textbf{Key distinction:}
+  obtain a sampled index without explicitly computing
+  the entire Gibbs probability vector.
+
+  \par\medskip
+  {\footnotesize
+    Matrix values are encoded to finite precision.
+    The complexity assumes efficient oracle and QCRAM access.
+  }
+\end{frame}
+
+
+% Slide 2
+\begin{frame}{The classical vAG scheme: pseudocode}
+  \small\compactmath
+
+  \textbf{Input:}
+  $A\in[-1,1]^{m\times n}$, $\eps\in(0,1]$, $\delta\in(0,1)$.
+  \par\textbf{Output:}
+  $(\bar x,\bar y)\in\Delta_m\times\Delta_n$.
+
+  \par\vspace{2mm}
+  \begingroup
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabular}{@{}l@{}}
+    $\eta\gets\eps/4,\qquad
+      T\gets\lceil16\eps^{-2}\ln(mn/\delta)\rceil$.\\
+    $X\gets0_m,\quad Y\gets0_n,\quad
+      U\gets0_m,\quad V\gets0_n$.\\
+    \textbf{for} $t=0,\ldots,T-1$ \textbf{do}\\
+    \quad $p_i\gets e^{U_i}/\sum_{r=1}^{m}e^{U_r}
+      \quad$ for every $i\in[m]$.\\
+    \quad $q_j\gets e^{V_j}/\sum_{s=1}^{n}e^{V_s}
+      \quad$ for every $j\in[n]$.\\
+    \quad Sample $i\sim p$ and $j\sim q$ independently,
+      before either update.\\
+    \quad $X\gets X+\eta e_i,\qquad
+      Y\gets Y+\eta e_j$.\\
+    \quad $U\gets U+\eta Ae_j,\qquad
+      V\gets V-\eta A^\top e_i$.\\
+    \textbf{return}
+      $\bar x\gets X/(T\eta),\qquad
+      \bar y\gets Y/(T\eta)$.\\
+  \end{tabular}
+  \endgroup
+
+  \vspace{2mm}
+  \par The score updates maintain $U=AY$ and $V=-A^\top X$
+  by reading one column and one row per iteration.
+\end{frame}
+
+
+% Slide 3
+\begin{frame}{Classical vAG: interpretation and guarantee}
+  \small\compactmath
+
+  \begin{enumerate}
+    \item \textbf{Work directly with the original game.}
+      Maintain two cumulative vectors $X,Y$;
+      no block reduction is needed.
+
+    \item \textbf{Favor actions that performed well.}
+      Alice uses scores $AY$; Bob uses $-A^\top X$,
+      favoring columns that give Alice smaller payoffs.
+
+    \item \textbf{Return after exactly $T$ rounds.}
+      The output is empirical play.
+      The iteration count is fixed;
+      success has a probability guarantee.
+  \end{enumerate}
+
+  \begin{block}{Theorem: fixed-iteration guarantee}
+    With exact Gibbs sampling,
+    \[
+      \Pr\!\left[\gap(\bar x,\bar y)\le\eps\right]
+      \ge1-\delta.
+    \]
+  \end{block}
+
+  \textbf{Sequential cost:}
+  $m+n$ queries and $O(m+n)$ RAM work per round:
+  \[
+    Q=(m+n)T,\qquad
+    T_{\rm RAM}
+      =O\!\left((m+n)\eps^{-2}\ln(mn/\delta)\right).
+  \]
+
+  {\footnotesize
+    This is the classical scheme used in the experiments.
+  }
+\end{frame}
+
+
+% Slide 4
+\begin{frame}{Approximate Gibbs sampler}
+  \small\compactmath
+
+  For scores $z\in\R^d$, write
+  $G(z)_k=e^{z_k}/\sum_{\ell=1}^{d}e^{z_\ell}$.
+
+  \par\smallskip
+  A quantum sampler returns an index with distribution
+  $\widetilde p$ satisfying
+  \[
+    \operatorname{TV}(\widetilde p,G(z))
+    :=\frac12\sum_{k=1}^{d}
+      |\widetilde p_k-G(z)_k|
+    \le\sigma.
+  \]
+  Any event involving that sampled index changes probability
+  by at most $\sigma$.
+
+  \begin{block}{Lemma: accumulated sampling error}
+    If each draw approximates its ideal distribution
+    for the current state within $\sigma$,
+    then replacing all $2T$ draws reduces
+    the success probability by at most $2T\sigma$.
+  \end{block}
+
+  \textbf{Allocate the total failure budget $\delta$:}
+  \[
+    \text{ideal algorithm: }\frac\delta2,
+    \qquad
+    \sigma=\frac{\delta}{4T},
+    \qquad
+    \text{sampling loss: }2T\sigma=\frac\delta2.
+  \]
+  The resulting quantum algorithm succeeds
+  with probability at least $1-\delta$.
+\end{frame}
+
+
+% Slide 5
+\begin{frame}{Quantum multiplicative weights: pseudocode}
+  \small\compactmath
+
+  \textbf{Input:}
+  quantum access to $A\in[-1,1]^{m\times n}$,
+  accuracy $\eps$, failure probability $\delta$.
+  \par\textbf{Output:}
+  empirical strategies $(\bar x,\bar y)$ stored through their counts.
+
+  \par\vspace{2mm}
+  \begingroup
+  \renewcommand{\arraystretch}{1.20}
+  \begin{tabular}{@{}l@{}}
+    $\eta\gets\eps/4,\qquad
+      T\gets\lceil16\eps^{-2}\ln(2mn/\delta)\rceil$.\\
+    $\sigma\gets\delta/(4T)$.\\
+    Initialize empty QCRAM trees representing $X=0_m$, $Y=0_n$.\\
+    \textbf{for} $t=0,\ldots,T-1$ \textbf{do}\\
+    \quad Use implicit scores $U\equiv AY$, $V\equiv-A^\top X$.\\
+    \quad Quantum-sample $i$ from a $\sigma$-approximation to $G_1(U)$.\\
+    \quad Independently quantum-sample $j$ from a
+      $\sigma$-approximation to $G_1(V)$.\\
+    \quad $X\gets X+\eta e_i$:
+      update coordinate $i$ in its QCRAM tree.\\
+    \quad $Y\gets Y+\eta e_j$:
+      update coordinate $j$ in its QCRAM tree.\\
+    \textbf{return}
+      $\bar x\gets X/(T\eta),\qquad
+      \bar y\gets Y/(T\eta)$.\\
+  \end{tabular}
+  \endgroup
+\end{frame}
+
+
+% Slide 6
+\begin{frame}{How the quantum algorithm maintains its state}
+  \small\compactmath
+
+  \textbf{The outer loop remains classical.}
+  Quantum sampling returns ordinary indices $i,j$;
+  each round then changes only $X_i$ and $Y_j$.
+
+  \textbf{QCRAM trees.}
+  Leaves store the cumulative weights;
+  internal nodes store subtree sums.
+  The root stores the total weight.
+
+  \begin{block}{Lemma: tree operations}
+    For $w\in\R^r_{\ge0}$,
+    coordinate updates cost $O(\log r)$.
+    When $\|w\|_1>0$, the tree prepares
+    \[
+      |w\rangle
+      =\sum_{k=1}^{r}
+        \sqrt{\frac{w_k}{\|w\|_1}}\,|k\rangle
+    \]
+    with polylogarithmic cost under the QCRAM access model.
+  \end{block}
+
+  The Gibbs sampler uses this state to access the cumulative weights
+  without reading every coordinate separately.
+
+  \par\medskip
+  {\footnotesize
+    Initially $X=Y=0$, so both Gibbs distributions are uniform.
+    After $t$ rounds, $\|X\|_1=\|Y\|_1=t\eta$.
+  }
+\end{frame}
+
+
+\begin{frame}{Quantum Gibbs sampling and final guarantee}
+  \small\compactmath
+
+  \textbf{Quantum Gibbs sampling:}
+  \begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \item QCRAM and matrix queries encode the scores.
+    \item Amplitude estimation and maximum finding locate a reference score.
+    \item QSVT creates exponential weights; amplitude amplification enables sampling.
+  \end{itemize}
+
+\begin{block}{Lemma: sampling cost}
+  For $d$ actions and $\|w\|_1\le\beta$, $\beta\ge1$,
+  one $\sigma$-approximate Gibbs sample uses
+  \[
+    O\!\left(\beta\sqrt d\,\ln^2\frac{2d}{\sigma}\right)
+    =\widetilde O(\beta\sqrt d)
+    \quad\text{matrix queries}.
+  \]
+\end{block}
+
+  Each round uses two samplers, with dimensions $m,n$ and
+  $\beta_t=\max\{1,t\eta\}$.
+
+\begin{block}{Theorem: quantum algorithm}
+  Under quantum entry access and QCRAM access,
+  $\Pr\!\left[\gap(\bar x,\bar y)\le\eps\right]\ge1-\delta$,
+  with query complexity
+  \[
+    Q=O\!\left(
+      \frac{\sqrt m+\sqrt n}{\eps^3}
+      \ln^2\frac{2mn}{\delta}
+      \ln^2\frac{2mn}{\eps\delta}
+    \right)
+    =\widetilde O\!\left(
+      \frac{\sqrt m+\sqrt n}{\eps^3}
+    \right).
+  \]
+\end{block}
+
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Experimental evaluation}
+
+% Slide 1
+\begin{frame}{Setting}
+  \small\compactmath
+
+  \textbf{Square games:} $A\in[-1,1]^{n\times n}$.
+  We implement the classical two-distribution scheme used by vAG,
+  with learning rate $\eta=\eps/4$.
+
+  \begin{block}{Success certificate}
+    \[
+      g_t:=\gap(x^{(t)},y^{(t)})
+      =\max_i(Ay^{(t)})_i-\min_j(A^\top x^{(t)})_j.
+    \]
+    $g_t\le\eps$ certifies both an $\eps$-Nash equilibrium
+    and an $\eps$-optimal pair.
+  \end{block}
+
+  \textbf{Three experiments, the same update rule:}
+  \begin{itemize}
+    \item \textbf{E1:} accuracy at the prescribed horizon $T_\delta$.
+    \item \textbf{E2:} entry-query count at $T_\delta$.
+    \item \textbf{E3:} entry-query count at the first iteration with $g_t\le\eps$.
+  \end{itemize}
+  \[
+    T_\delta=\left\lceil16\eps^{-2}\ln(n^2/\delta)\right\rceil.
+  \]
+  $\eps$: requested accuracy; $\delta$: allowed failure probability
+  in the fixed-iteration version. E3 has no $\delta$ parameter.
+\end{frame}
+
+
+% Slide 2
+\begin{frame}{Instance families and experimental design}
+  \small\compactmath
+
+  \textbf{Uniform:} independent $A_{ij}\sim\mathrm{Uniform}[-1,1]$.
+
+  \par\textbf{Rademacher:}
+  independent $A_{ij}\in\{-1,+1\}$, each with probability $1/2$.
+
+  \par\textbf{Planted saddle:}
+  a uniform matrix modified at a random row and column so that
+\[
+  A_{i^*j^*}=0.25,\qquad
+  \underbrace{A_{i^*j}\ge0.25\quad\forall j\in[n]}_{\text{Alice's row}},
+  \qquad
+  \underbrace{A_{ij^*}\le0.25\quad\forall i\in[n]}_{\text{Bob's column}}
+  \quad\Longrightarrow\quad v^*=0.25.
+\]
+
+  \textbf{Grid:} $\eps\in\{0.4,0.3,0.2,0.1\}$;
+  $\delta\in\{0.1,0.05\}$ for E1 and E2.
+
+  \begin{center}
+    \footnotesize
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}llll@{}}
+      \toprule
+      Experiment & Dimensions $n$ & Families & Trials/config.\\
+      \midrule
+      E1 & $16,64,256,512,1024,2048,4096$ & All three & 100\\
+      E2 & $2^5,2^6,\ldots,2^{15}$ & Uniform & 1\\
+      E3 & $2^5,2^6,\ldots,2^{12}$ & All three & 100\\
+         & $8192$ & All three & 25\\
+         & $16384$ & All three & 10\\
+         & $32768$ & All three & 5\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  {\footnotesize
+    C++23, \texttt{-O3}, \texttt{std::mt19937\_64};
+    independently seeded trials within each configuration.
+    Scores and gaps use 64-bit floating point.
+    Payoffs use 64-bit storage, except 32-bit at $n=32768$.
+  }
+\end{frame}
+
+
+% Slide 3
+\begin{frame}{E1: accuracy at the final iteration}
+  \small\compactmath
+
+Evaluate $g_{T_\delta}
+=\gap(x^{(T_\delta)},y^{(T_\delta)})$,
+even if an earlier iterate already met the target.
+
+  \begin{block}{Observed success}
+    \textbf{100/100 successes in each of 168 configurations:}
+    all \textbf{16,800 fixed-iteration outcomes}
+    satisfy $g_{T_\delta}\le\eps$.
+  \end{block}
+
+  \textbf{Mean final gap},
+    over \textbf{100 trials} per configuration, at $\delta=0.1$:
+
+  \begin{center}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{@{}llrrrr@{}}
+      \toprule
+      $n$ & Family & $\eps=0.4$ & $0.3$ & $0.2$ & $0.1$\\
+      \midrule
+      64 & Uniform
+        & 0.08386 & 0.06204 & 0.04110 & 0.02058\\
+      64 & Rademacher
+        & 0.14139 & 0.10607 & 0.07032 & 0.03624\\
+      64 & Planted
+        & 0.08022 & 0.05979 & 0.03963 & 0.01967\\
+      \midrule
+      4096 & Uniform
+        & 0.08698 & 0.06455 & 0.04219 & 0.02053\\
+      4096 & Rademacher
+        & 0.16048 & 0.12040 & 0.07949 & 0.03915\\
+      4096 & Planted
+        & 0.08943 & 0.06679 & 0.04432 & 0.02206\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  At $n=4096$, mean gaps are about $0.2\eps$ for Uniform and Planted,
+  and $0.4\eps$ for Rademacher.
+\end{frame}
+
+
+% Slide 4
+\begin{frame}{E1: final gaps and convergence trajectories}
+  \small\compactmath
+
+  \textbf{Uniform matrices, $n=4096$: 100 trials per accuracy.}
+
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \textbf{Final gaps at $T_{0.05}$}
+      \par\smallskip
+
+      \includegraphics[
+        width=\linewidth,
+        height=3.1cm,
+        keepaspectratio,
+        trim=0bp 0bp 388bp 0bp,
+        clip
+      ]{figures/e1_uniform_n4096_gaps.pdf}
+
+      \par\smallskip
+      Normalized gaps cluster near $0.2$.
+      The success threshold $g/\eps=1$
+      is outside the displayed range.
+    \end{column}
+
+    \begin{column}{0.49\textwidth}
+      \textbf{Gap trajectories at $\eps=0.4$}
+      \par\smallskip
+
+      \includegraphics[
+        width=\linewidth,
+        height=3.1cm,
+        keepaspectratio,
+        trim=0bp 0bp 674bp 0bp,
+        clip
+      ]{figures/e1_uniform_n4096_trajectories.pdf}
+
+      \par\smallskip
+      The target is reached well before the prescribed horizon.
+    \end{column}
+  \end{columns}
+
+  \vspace{2mm}
+  {\footnotesize
+    Each blue curve is one trial; the dotted line is the target.
+    The dashed curve is a fixed-time theoretical bound ($\delta=0.05$).
+  }
+\end{frame}
+
+
+% Slide 5
+\begin{frame}{E2: fixed-iteration query counting}
+  \small\compactmath
+
+  One row and one column are read in every iteration:
+  exactly $2n$ queries.
+  Therefore, once $(n,\eps,\delta)$ is fixed,
+  \[
+    \boxed{Q_{\rm fixed}=2nT_\delta},
+    \qquad
+    \frac{Q_{\rm fixed}}{n^2}=\frac{2T_\delta}{n}.
+  \]
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \textbf{88/88 configurations match exactly.}
+      One trial per configuration suffices:
+      sampled indices do not change the count.
+
+      \par\medskip
+      E2 verifies query accounting; it does not measure
+      how soon the gap becomes satisfactory.
+
+      \par\medskip
+      {\footnotesize
+        Repeated reads count, including the row--column intersection.
+        Input generation and independent validation are excluded.
+      }
+    \end{column}
+
+    \begin{column}{0.54\textwidth}
+      \includegraphics[
+        width=\linewidth,
+        height=3.3cm,
+        keepaspectratio,
+        trim=0bp 0bp 372bp 0bp,
+        clip
+      ]{figures/e2_fixed_query_scaling.pdf}
+
+      \par{\footnotesize
+        Circles: measurements; crosses: exact formula.
+        Vertical axis: $Q/n^2$; dotted line: one full matrix scan.
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+% Slide 6
+\begin{frame}{E3: stop when the gap certifies success}
+  \small\compactmath
+
+  We keep the same updates and $\eta=\eps/4$, but check the gap every iteration:
+  \[
+    \tau=\min\{t\ge1:g_t\le\eps\},
+    \qquad
+    \boxed{Q_{\rm adaptive}=2n\tau}.
+  \]
+
+  \textbf{10,080/10,080 trajectories reached the target},
+  across 132 configurations.
+
+  \begin{center}
+    \includegraphics[
+      width=\linewidth,
+      height=3.15cm,
+      keepaspectratio
+    ]{figures/e3_adaptive_query_scaling.pdf}
+  \end{center}
+
+  {\footnotesize
+    Curves: mean $Q/n^2$; shades: observed minimum--maximum;
+    dotted line: one full scan.
+   }
+\end{frame}
+
+
+\begin{frame}{E3: query savings at the largest tested size}
+  \small\compactmath
+
+  \textbf{Setting:} $n=32768$, $\eps=0.1$;
+  five trials per family.
+  Stop at the first iteration $\tau$ with $g_\tau\le\eps$.
+
+  \begin{center}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      Family & Mean $\tau$ & Mean $Q/n^2$ & Query reduction\\
+      \midrule
+      Uniform    & 2402.4 & 0.147 & $15.8\times$\\
+      Rademacher & 5602.2 & 0.342 & $6.8\times$\\
+      Planted    & 8275.6 & 0.505 & $4.6\times$\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  \textbf{Reading the table.}
+  Uniform games require, on average, about $2402$ iterations
+  and a fraction $0.147$ of the queries of one full matrix scan.
+
+  \begin{block}{Comparison with the prescribed horizon}
+    For $\delta=0.05$, the fixed-iteration algorithm uses $T_{0.05}=38065$:
+    \[
+      \frac{Q_{\rm fixed}}{\overline Q_{\rm adaptive}}
+      =\frac{2nT_{0.05}}{2n\overline\tau}
+      =\frac{T_{0.05}}{\overline\tau}.
+    \]
+    For Uniform, $38065/2402.4\approx15.8$:
+    stopping at the first certified solution uses about $15.8$ times fewer queries.
+  \end{block}
+
+  {\footnotesize
+    These are observed mean query costs over five trials per family.
+    The reduction factors do not measure runtime speedups.
+  }
+\end{frame}
+
+
+\begin{frame}{E3: when does the query cost fall below a full scan?}
+  \small\compactmath
+
+  Reading every entry of an $n\times n$ matrix once costs $n^2$ queries.
+  We identify the \textbf{first tested dimension} where
+  \[
+    \overline Q<n^2
+    \qquad\Longleftrightarrow\qquad
+    \frac{\overline Q}{n^2}<1.
+  \]
+
+  \begin{center}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{@{}lrrrr@{}}
+      \toprule
+      Method / family & $\eps=0.4$ & $0.3$ & $0.2$ & $0.1$\\
+      \midrule
+      Adaptive / Uniform
+        & 256 & 512 & 1024 & 8192\\
+      Adaptive / Rademacher
+        & 512 & 1024 & 4096 & 16384\\
+      Adaptive / Planted
+        & 1024 & 2048 & 4096 & 16384\\
+      \midrule
+      Fixed ($\delta=0.1$)
+        & 4096 & 8192 & 32768 & $>32768$\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+
+  \textbf{Example: $\eps=0.1$.}
+  The adaptive mean falls below a full scan at $n=8192$ for Uniform
+  and $n=16384$ for the other families.
+  The fixed-horizon count remains above $n^2$ throughout the tested range.
+
+  \medskip
+  \alert{Stopping when the gap is satisfactory makes query savings
+  appear at substantially smaller tested dimensions.}
+
+  \medskip
+  {\footnotesize
+    These are crossings on the tested grid, not exact smallest dimensions.
+    Adaptive comparisons concern the observed mean, not every individual run.
+  }
+\end{frame}
+
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge\textcolor{blue}{Questions?}}
+  \vfill
+\end{frame}
+
+\end{document}
+

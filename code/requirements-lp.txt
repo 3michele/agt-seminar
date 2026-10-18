@@ -1,0 +1,3 @@
+# Optional independent LP gate, in addition to the plotting dependencies.
+-r requirements.txt
+scipy>=1.9

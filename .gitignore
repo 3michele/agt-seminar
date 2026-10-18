@@ -1,0 +1,8 @@
+# Generated LaTeX files and C++ build artifacts
+build/
+
+# Python bytecode caches
+__pycache__/
+
+# Local experimental measurements, derived tables, and logs
+/code/results/

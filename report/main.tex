@@ -1,0 +1,3489 @@
+\documentclass[11pt,a4paper]{report}
+
+% -----------------------------------------------------------------------------
+% Packages
+% -----------------------------------------------------------------------------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tabularx}
+\usepackage{mathpazo} % Font
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,patterns,decorations.pathreplacing}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage[hypertexnames=false,hidelinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+\usepackage{appendix}
+\crefname{fact}{Fact}{Facts}
+\Crefname{fact}{Fact}{Facts}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\Crefname{algorithm}{Algorithm}{Algorithms}
+
+% -----------------------------------------------------------------------------
+% Layout
+% -----------------------------------------------------------------------------
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{topsep=0.25em,itemsep=0.15em,leftmargin=1.45em}
+\setlist[enumerate]{topsep=0.25em,itemsep=0.2em,leftmargin=1.55em}
+\allowdisplaybreaks
+
+% -----------------------------------------------------------------------------
+% Theorem environments
+% -----------------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% -----------------------------------------------------------------------------
+% Macros
+% -----------------------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\DeltaK}[1]{\Delta_{#1}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\zero}{\mathbf{0}}
+\newcommand{\vstar}{v^{*}}
+\newcommand{\gap}{\operatorname{gap}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\T}{^{\top}}
+\newcommand{\Ot}{\widetilde{O}}
+\newcommand{\bx}{\bar{x}}
+\newcommand{\by}{\bar{y}}
+\newcommand{\PhiPot}{\Phi}
+\newcommand{\simplex}{\Delta}
+% quantum macros
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\poly}{poly}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+
+\providecommand{\ket}[1]{\lvert #1 \rangle}
+\providecommand{\bra}[1]{\langle #1 \rvert}
+\providecommand{\braket}[2]{\langle #1 \vert #2 \rangle}
+\providecommand{\ketbra}[2]{\lvert #1 \rangle\!\langle #2 \rvert}
+\providecommand{\TV}{\operatorname{TV}}
+% -----------------------------------------------------------------------------
+% Title data
+% -----------------------------------------------------------------------------
+
+\begin{document}
+ 
+\begin{titlepage}
+\centering
+
+\vspace*{1.5cm}
+
+\includegraphics[width=0.20\textwidth]{figures/unipi-logo.png}
+
+\vspace{0.8cm}
+
+{\Large\bfseries UNIVERSITY OF PISA\par}
+
+\vspace{2cm}
+
+{\Huge\bfseries
+Approximate Nash Equilibria in Zero-Sum Matrix Games:\\
+Classical and Quantum Algorithms\par}
+
+\vspace{1.5cm}
+
+{\Large Algorithmic Game Theory Seminar\par}
+
+\vspace{1.5cm}
+
+{\Large Michele Mattioli\par}
+
+\end{titlepage}
+
+
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+We study two approximation algorithms for finite two-player zero-sum matrix games: the classical randomized algorithm of 
+Grigoriadis and Khachiyan (GK, 1995) and the quantum algorithm of van Apeldoorn and Gily\'en (vAG, 2019). A dense 
+matrix game contains $mn$ entries, so even reading the full input costs $\Theta(mn)$ time. The classical GK algorithm 
+computes an $\eps$-optimal pair of strategies inspecting only $O\!\left(\eps^{-2}(m+n)\log(m+n)\right)$ matrix 
+entries in expectation; for fixed $\eps$ and comparable dimensions this is sublinear in the input size. GK also proves 
+that, for any $\eps<1/2$, a deterministic algorithm that approximates the value of an arbitrary $\{-1,+1\}$-valued game 
+must inspect $\Omega(mn)$ entries in the worst case. vAG adopts the same multiplicative-weights scheme of GK: it 
+achieves a speedup replacing the internal classical primitive with a quantum subroutine. GK spends $\Theta(m+n)$ time 
+per iteration, sampling a coordinate from a Gibbs distribution over the vector of cumulative payoffs; vAG replaces this 
+step by a quantum Gibbs sampler. The result is a quadratic speedup, from $m+n$ to $\sqrt{m}+\sqrt{n}$ at the cost of a 
+worse dependence on the accuracy, from $\varepsilon^{-2}$ to $\varepsilon^{-3}$, under the QCRAM cost model. We complement 
+the theoretical analysis with an experimental evaluation of the classical algorithm. 
+
+\tableofcontents
+
+%=============================================================================
+\chapter{Introduction}\label{ch:intro}
+%=============================================================================
+
+A finite two-player zero-sum game is specified by a single payoff matrix $A\in[-1,1]^{m\times n}$: Alice chooses a 
+row, Bob chooses a column, Alice receives $A_{ij}$, and Bob receives $-A_{ij}$. Von Neumann's minimax theorem 
+guarantees that such a game has a well-defined value $\vstar$, attained by a pair of mixed strategies from which 
+neither player gains by deviating unilaterally. Computing such a pair is a linear-programming problem, and an exact 
+equilibrium can be found in polynomial time.
+
+In this report we study if an algorithm can do strictly better than polynomial time, specifically if there exist an 
+algorithm which produces a meaningful pair of strategies inspecting only a sublinear number of entries of $A$. A dense 
+game with $m$ rows and $n$ columns is described by $mn$ numbers. Any algorithm that writes down the linear programs 
+\eqref{eq:lp-bob} and \eqref{eq:lp-alice} must touch every one of those numbers, so exact solution costs $\Theta(mn)$. 
+
+%-----------------------------------------------------------------------------
+\section{Approximation and randomization}\label{sec:intro-approx}
+%-----------------------------------------------------------------------------
+
+Reading fewer than $mn$ entries requires two relaxations of the problem.
+
+The first is approximation. An algorithm that has not read every entry cannot, in general, compute an exact 
+equilibrium: on some inputs, an unseen entry can be completed in a way that changes the equilibrium without 
+contradicting anything the algorithm has already observed. Thus, exact equilibria in sublinear time are 
+impossible. The target must be an $\eps$-optimal pair.
+
+The second is randomization. Grigoriadis and Khachiyan~\cite{GK95} show that a deterministic entry-query algorithm 
+which estimates the value of an arbitrary $\{-1,+1\}$-valued game to additive error smaller than $1/2$ must
+inspect $\Omega(mn)$ entries in the worst case.
+
+%-----------------------------------------------------------------------------
+\section{The two algorithms}\label{sec:intro-algorithms}
+%-----------------------------------------------------------------------------
+
+Against that lower bound, the classical randomized algorithm of Grigoriadis and Khachiyan~\cite{GK95} computes an 
+$\eps$-optimal pair while inspecting 
+\[
+    O\!\left(\eps^{-2}(m+n)\log(m+n)\right)
+\]
+entries in expectation (\Cref{thm:general}), sublinear in $mn$ for fixed $\eps$ and comparable dimensions. 
+The mechanism is a randomized fictitious play: each player samples one pure action from a Gibbs distribution over its
+cumulative payoff vector, rather than best-responding exactly, so an iteration reads $m+n$ entries instead of $mn$. 
+
+Van Apeldoorn and Gily\'en~\cite{vAG19} keep this outer structure and replace the sampling step with a quantum 
+subroutine, drawing the same sample using roughly $\sqrt d$ accesses instead of $d$. This gives query complexity
+\[
+    \Ot\!\left(\frac{\sqrt m+\sqrt n}{\eps^{3}}\right),
+\]
+and $\Ot(\sqrt s\,\eps^{-3.5})$ under $s$-sparsity in the QCRAM cost model. 
+
+%-----------------------------------------------------------------------------
+\section{Experimental evaluation}\label{sec:intro-experiments}
+%-----------------------------------------------------------------------------
+
+We implement the fixed-iteration multiplicative-weights variant of the classical approximation algorithm, and use it to 
+test two quantities empirically:
+\begin{enumerate}[label=\arabic*)]
+  \item the accuracy achieved: whether the duality gap of the returned strategies stays below the requested accuracy $\eps$ at 
+      least as often as guaranteed, and how large the gap is when it does;
+  \item the number of matrix entries actually inspected: whether it matches the exact count the algorithm is expected to use, 
+      and at what dimension that count becomes smaller than reading every entry of the matrix.
+\end{enumerate}
+
+On both counts the outcome is positive. The duality gap stays below the requested accuracy on every run tested, with a 
+huge margin. The number of inspected entries matches the expected count exactly on every run, and falls below the cost of 
+reading the whole matrix once the dimension is large enough; how large depends on the requested accuracy, with looser accuracies 
+reaching that point at smaller dimensions.
+
+%-----------------------------------------------------------------------------
+\section{Structure of the report}\label{sec:intro-organization}
+%-----------------------------------------------------------------------------
+
+The rest of the report is organized as follows. 
+\Cref{ch:background} collects the background material necessary to understand the classical and quantum algorithms. 
+\Cref{ch:symmetric} analyzes the classical randomized algorithm for skew-symmetric games. 
+\Cref{ch:general} solves the general case, embedding an arbitrary rectangular game into a larger skew-symmetric one and
+recovering approximate strategies for the original game from the block solution.
+\Cref{ch:det-lower} proves a lower bound for any deterministic classical algorithm.
+\Cref{ch:quantum} describes the quantum algorithm. 
+\Cref{ch:experiments} reports the experimental evaluation.
+
+
+
+
+%=============================================================================
+\chapter{Background}\label{ch:background}
+%=============================================================================
+This chapter collects the background material used throughout the report. The first part introduces zero-sum matrix games, their
+value, the minimax theorem, the linear-programming formulation, and the duality-gap certificate for approximate Nash equilibria.
+We then show the special structure of skew-symmetric games and introduce the Gibbs distribution used by the multiplicative-weights 
+algorithms. The second part fixes the computational models: the EREW PRAM and entry-query model for the classical algorithm, and 
+the quantum input model for the quantum algorithm. The final part reviews the quantum primitives needed later: qubits and 
+measurement, amplitude amplification and estimation, quantum maximum finding, block-encodings, QSVT, polynomial approximations.
+
+%-----------------------------------------------------------------------------
+\section{Notation and conventions}\label{sec:notation}
+%-----------------------------------------------------------------------------
+
+For an integer $k\ge1$, we define $[k]:=\{1,2,\dots,k\}$. The vector $e_i$ denotes the $i$-th standard basis vector. The vector
+$\one_k\in\R^k$ denotes the all-ones vector $(1,\dots,1)\T$, and $\zero_k$ the all-zeros vector. Inequalities between vectors,
+such as $Ay\le v\one_m$, are considered componentwise. For a matrix $A\in\R^{m\times n}$ and a vector $z\in\R^n$, we write
+$(Az)_i$ for the $i$-th entry of the product $Az$, i.e.\ the inner product of the $i$-th row of $A$ with $z$; symmetrically,
+for $A\T\in\R^{n\times m}$ and $x\in\R^m$, $(A\T x)_j$ is the $j$-th entry of $A\T x$, the inner product of the $j$-th column
+of $A$ with $x$. The \emph{probability simplex} is
+\[
+  \DeltaK{k}:=\bigl\{\,p\in\R^k : p\ge0,\ \one_k\T p=1\,\bigr\},
+\]
+the set of probability distributions on $[k]$; a point $p\in\DeltaK{k}$ is identified with a
+mixed strategy over $k$ pure actions, and the vertices of $\DeltaK{k}$ are exactly $e_1,\dots,e_k$. For $u\in\R^k$ we write
+$\norm{u}_1=\sum_i|u_i|$ and $\norm{u}_\infty=\max_i|u_i|$. Unless stated otherwise, the accuracy $\eps$ is assumed to be in
+$(0,1]$. Throughout, $\log$ is the natural logarithm and $\Ot(\cdot)$ hides factors polylogarithmic in $m$, $n$, and $1/\eps$.
+
+%-----------------------------------------------------------------------------
+\section{Zero-sum matrix games}\label{sec:zerosum}
+%-----------------------------------------------------------------------------
+
+\begin{definition}[Matrix game]\label{def:game}
+A finite two-player zero-sum matrix game is specified by a matrix $A\in[-1,1]^{m\times n}$. Alice chooses a row $i\in[m]$, Bob
+chooses a column $j\in[n]$, Alice receives payoff $A_{ij}$, and Bob receives payoff $-A_{ij}$. Alice is the maximizer, Bob is the
+minimizer.
+\end{definition}
+
+The normalization $A_{ij}\in[-1,1]$ comes without loss of generality: for a bounded payoff interval $[L,R]$ with $L<R$, the
+affine map $\phi(t)=\bigl(2t-(R+L)\bigr)/(R-L)$ sends $[L,R]$ onto $[-1,1]$; applying it entrywise to a payoff matrix gives a
+matrix in $[-1,1]^{m\times n}$. A direct computation shows that if $(x,y)$ is $\delta$-optimal for the rescaled matrix, then
+$(x,y)$ is $\tfrac{R-L}{2}\delta$-optimal for the original. Thus, rescaling is free. Every complexity bound stated later in
+$\eps$ should be read as a bound in the rescaled accuracy when the original payoffs are not already in $[-1,1]$.
+
+A mixed strategy of Alice is a distribution $x\in\DeltaK{m}$ over rows; a mixed strategy of Bob is a distribution
+$y\in\DeltaK{n}$ over columns. If both players randomize, the expected payoff of Alice is
+\[
+  x\T A y=\sum_{i=1}^m\sum_{j=1}^n x_iA_{ij}y_j;
+\]
+for Bob, the expected payoff is the opposite ($-x\T A y$).
+
+%-----------------------------------------------------------------------------
+\section{The value of a game and linear-programming duality}\label{sec:value}
+%-----------------------------------------------------------------------------
+
+For a fixed $y\in\DeltaK{n}$, Alice's best-response value is $\max_{x\in\DeltaK{m}}x\T Ay$. The map $x\mapsto x\T Ay$ is
+linear over $\DeltaK{m}$; a linear function over a simplex attains its maximum at a vertex, and the vertices of $\DeltaK{m}$
+are the coordinate vectors $e_1,\dots,e_m$. Hence
+\[
+  \max_{x\in\DeltaK{m}}x\T Ay=\max_{i\in[m]}e_i\T Ay=\max_{i\in[m]}(Ay)_i.
+\]
+Symmetrically, for fixed $x\in\DeltaK{m}$, Bob's best-response value is
+\[
+  \min_{y\in\DeltaK{n}}x\T Ay=\min_{j\in[n]}x\T Ae_j=\min_{j\in[n]}(A\T x)_j.
+\]
+Thus, a mixed strategy is never strictly better against a fixed opponent than the best available pure response. Define
+\[
+  \overline v:=\min_{y\in\DeltaK{n}}\max_{i\in[m]}(Ay)_i,
+  \qquad
+  \underline v:=\max_{x\in\DeltaK{m}}\min_{j\in[n]}(A\T x)_j.
+\]
+Here $\overline v$ is the best (lowest) upper bound Bob can enforce on Alice's payoff, and $\underline v$ is the best (greatest)
+lower bound Alice can enforce on his payoff.
+
+\subsection{Weak duality and the value}
+
+\begin{lemma}[Weak duality]\label{lem:weak-duality}
+For every matrix game, $\underline v\le\overline v$.
+\end{lemma}
+\begin{proof}
+For every $x\in\DeltaK{m}$ and $y\in\DeltaK{n}$,
+\[
+  \min_{j\in[n]}(A\T x)_j\le x\T Ay\le\max_{i\in[m]}(Ay)_i.
+\]
+The left inequality holds because $x\T Ay=\sum_j y_j (A\T x)_j$ is a convex combination of the numbers $(A\T x)_j$, and a convex
+combination is at least the smallest of the numbers combined. The right inequality holds because $x\T Ay=\sum_i x_i (Ay)_i$ is a
+convex combination of the numbers $(Ay)_i$, and a convex combination is at most the largest. Now take the maximum over $x$ on the
+far left and the minimum over $y$ on the far right; the middle quantity is squeezed between the two extremal values, giving
+$\underline v\le\overline v$.
+\end{proof}
+
+The nontrivial statement is that equality holds; weak duality alone gives no algorithm and no certificate of optimality.
+
+\begin{fact}[Von Neumann minimax theorem \cite{vonNeumann1928}]\label{fact:minimax}
+For every finite matrix game, $\underline v=\overline v$. The common value is denoted $\vstar$.
+\end{fact}
+
+Since $A_{ij}\in[-1,1]$, every expected payoff $x\T Ay$ lies in $[-1,1]$, so $\overline v,\underline v,\vstar\in[-1,1]$.
+
+\subsection{Linear-programming formulation}
+
+A two-player zero-sum matrix game admits an equivalent linear programming formulation. Bob wants to choose $y$ so that no row 
+gives Alice payoff larger than some scalar $v$, and to make that $v$ as small as possible:
+\begin{equation}
+\begin{aligned}
+\min_{y,v}\quad & v\\
+\text{s.t.}\quad & Ay\le v\one_m,\\
+& \one_n\T y=1,\\
+& y\ge0.
+\end{aligned}
+\label{eq:lp-bob}
+\end{equation}
+Alice wants to choose $x$ so that every column gives payoff at least some scalar $v$, and to make that $v$ as large as possible:
+\begin{equation}
+\begin{aligned}
+\max_{x,v}\quad & v\\
+\text{s.t.}\quad & A\T x\ge v\one_n,\\
+& \one_m\T x=1,\\
+& x\ge0.
+\end{aligned}
+\label{eq:lp-alice}
+\end{equation}
+
+\begin{lemma}[]\label{lem:lp-values}
+The optimal value of \eqref{eq:lp-bob} is $\overline v$, and the optimal value of \eqref{eq:lp-alice} is $\underline v$.
+\end{lemma}
+\begin{proof}
+Fix $y\in\DeltaK{n}$. Among all scalars $v$ satisfying $Ay\le v\one_m$, the smallest feasible choice is $v=\max_{i\in[m]}(Ay)_i$,
+since the constraint asserts $v\ge(Ay)_i$ for every $i$ and this is achieved with equality at the maximizing coordinate.
+Minimizing this smallest feasible $v$ over $y\in\DeltaK{n}$ therefore returns exactly $\min_{y\in\DeltaK{n}}\max_{i\in[m]}
+(Ay)_i=\overline v$. The argument for \eqref{eq:lp-alice} is symmetric.
+\end{proof}
+
+Thus, \Cref{fact:minimax} and strong duality for the linear programs \eqref{eq:lp-bob}--\eqref{eq:lp-alice}, two apparently
+different results, are equivalent.
+
+%-----------------------------------------------------------------------------
+\section{Approximate Nash equilibria and gap certificates}\label{sec:approx-ne-gap}
+%-----------------------------------------------------------------------------
+
+The algorithms we study do not compute the value \(\vstar\) directly. Their main output is a pair of mixed strategies
+\((x,y)\) that is close to equilibrium. In a two-player zero-sum game, this can be certified by a single quantity: the
+\emph{duality gap}.
+
+For \(x\in\DeltaK{m}\) and \(y\in\DeltaK{n}\), define
+\[
+    h(x,y):=x\T Ay,
+\]
+the expected payoff obtained when Alice plays \(x\) and Bob plays \(y\). Define also
+\[
+    U(y):=\max_{i\in[m]}(Ay)_i,
+    \qquad
+    L(x):=\min_{j\in[n]}(A\T x)_j .
+\]
+The quantity \(U(y)\) is Alice's best-response payoff against Bob's strategy \(y\). The quantity \(L(x)\) is the payoff Alice can
+guarantee when she plays \(x\), against Bob's best response.
+
+For every pair \((x,y)\), we have
+\begin{equation}
+    L(x)\le h(x,y)\le U(y).
+\label{eq:payoff-sandwich}
+\end{equation}
+
+Indeed, \(h(x,y)=\sum_j y_j(A\T x)_j\) is a convex combination of the entries \((A\T x)_j\), and
+\(h(x,y)=\sum_i x_i(Ay)_i\) is a convex combination of the entries \((Ay)_i\).
+
+\begin{definition}[Duality gap]\label{def:dual-gap}
+For \(x\in\DeltaK{m}\) and \(y\in\DeltaK{n}\), the \emph{duality gap} is
+\[
+    \gap(x,y):=U(y)-L(x)
+    =
+    \max_{i\in[m]}(Ay)_i-\min_{j\in[n]}(A\T x)_j .
+\]
+\end{definition}
+
+By \eqref{eq:payoff-sandwich}, the gap is always nonnegative. It measures how far the current pair is from satisfying both
+players' optimality conditions at the same time. The same two quantities also bound the value of the game:
+\begin{equation}
+    L(x)\le\vstar\le U(y)
+    \qquad
+    \text{for every }x\in\DeltaK{m},\ y\in\DeltaK{n}.
+\label{eq:value-sandwich}
+\end{equation}
+This follows directly from the minimax identity. Thus \(U(y)\) is an upper bound on the value, while \(L(x)\) is a lower bound 
+on the value.
+
+\subsection{Exact equilibria}
+
+\begin{definition}[Nash equilibrium]\label{def:nash}
+A pair \((x^\star,y^\star)\in\DeltaK{m}\times\DeltaK{n}\) is a \emph{Nash equilibrium} of the matrix game \(A\) if neither player
+can improve their payoff by unilaterally changing strategy:
+\[
+    (x^\star)\T Ay^\star\ge x\T Ay^\star
+    \quad\text{for every }x\in\DeltaK{m},
+    \qquad
+    (x^\star)\T Ay^\star\le (x^\star)\T Ay
+    \quad\text{for every }y\in\DeltaK{n}.
+\]
+\end{definition}
+
+Equivalently, \((x^\star,y^\star)\) is a Nash equilibrium if $U(y^\star)=h(x^\star,y^\star)=L(x^\star)$.
+The first equality says that Alice is best-responding to \(y^\star\). The second says that Bob is best-responding to \(x^\star\).
+
+\begin{proposition}[]\label{prop:ne-gap-zero}
+A pair \((x,y)\) is a Nash equilibrium if and only if \(\gap(x,y)=0\). In that case, \(h(x,y)=\vstar\).
+\end{proposition}
+
+\begin{proof}
+Assume first that \(\gap(x,y)=0\). Then \(U(y)=L(x)\). Since \(h(x,y)\) lies between these two quantities by
+\eqref{eq:payoff-sandwich}, we must have $ U(y)=h(x,y)=L(x)$.
+
+Therefore Alice obtains her best-response payoff against \(y\), and Bob holds Alice down to her worst column payoff against
+\(x\). Hence both players are best-responding to each other, so \((x,y)\) is a Nash equilibrium.
+
+Conversely, if \((x,y)\) is a Nash equilibrium, then Alice and Bob are already best-responding to each other. Hence
+$ U(y)=h(x,y)=L(x), $ and therefore \(\gap(x,y)=U(y)-L(x)=0\).
+
+Finally, if the gap is zero, then \(L(x)=U(y)\). Since \eqref{eq:value-sandwich} gives $L(x)\le\vstar\le U(y),$
+the value \(\vstar\) must be equal to this common value. Therefore \(h(x,y)=\vstar\).
+\end{proof}
+
+\subsection{Approximate equilibria}
+
+The exact equilibrium condition is equivalent to zero gap. Algorithmically, however, we only need an approximate equilibrium, so
+we relate approximate value guarantees and approximate Nash equilibria. In zero-sum games, these notions differ only by constant
+factors.
+
+\begin{definition}[\(\eps\)-Nash equilibrium]\label{def:eps-nash}
+A pair \((x,y)\) is an \emph{\(\eps\)-Nash equilibrium} if neither player can gain more than \(\eps\) by changing only their own
+strategy:
+\[
+    U(y)-h(x,y)\le\eps,
+    \qquad
+    h(x,y)-L(x)\le\eps .
+\]
+The first quantity is Alice's regret, and the second is Bob's regret.
+\end{definition}
+
+\begin{definition}[\(\eps\)-optimal strategies]\label{def:eps-optimal}
+A pair \((x,y)\) is \emph{\(\eps\)-optimal} if
+\[
+    Ay\le(\vstar+\eps)\one_m
+    \quad\text{and}\quad
+    A\T x\ge(\vstar-\eps)\one_n.
+\]
+Equivalently,
+\[
+    U(y)\le\vstar+\eps,
+    \qquad
+    L(x)\ge\vstar-\eps .
+\]
+Thus Bob's strategy prevents Alice from obtaining more than \(\vstar+\eps\), while Alice's strategy guarantees at least
+\(\vstar-\eps\).
+\end{definition}
+
+\begin{fact}[Approximate equivalence]\label{fact:eps-opt-ne}
+If \((x,y)\) is \(\eps\)-optimal, then it is a \(2\eps\)-Nash equilibrium. If \((x,y)\) is an \(\eps\)-Nash equilibrium, then it
+is \(2\eps\)-optimal.
+\end{fact}
+
+Indeed, both statements follow from the same observation: the interval \([L(x),U(y)]\) contains both the payoff \(h(x,y)\) and
+the value \(\vstar\). Thus controlling the endpoints of this interval controls both regrets and value guarantees, up to the
+length \(U(y)-L(x)\).
+
+The following lemma is the certificate exploited by the classical algorithm of Grigoriadis and Khachiyan~\cite{GK95} and by the
+quantum algorithm of van Apeldoorn and Gily\'en~\cite{vAG19}.
+
+\begin{lemma}[Gap certificate]\label{lem:gap-certificate}
+If \(\gap(x,y)\le\eps\), then \((x,y)\) is both an \(\eps\)-Nash equilibrium and an \(\eps\)-optimal pair.
+\end{lemma}
+
+\begin{proof}
+Write
+\[
+    h=h(x,y),
+    \qquad
+    U=U(y),
+    \qquad
+    L=L(x).
+\]
+The assumption is \(U-L=\gap(x,y)\le\eps\).
+
+First, by \eqref{eq:payoff-sandwich}, \(L\le h\le U\). Therefore
+\[
+    U-h\le U-L\le\eps,
+    \qquad
+    h-L\le U-L\le\eps.
+\]
+These are exactly the two regret bounds in the definition of an \(\eps\)-Nash equilibrium.
+
+Second, by \eqref{eq:value-sandwich}, \(L\le\vstar\le U\). Since \(U-L\le\eps\),
+\[
+    U\le L+\eps\le\vstar+\eps,
+    \qquad
+    L\ge U-\eps\ge\vstar-\eps.
+\]
+Hence
+\[
+    Ay\le U\one_m\le(\vstar+\eps)\one_m,
+    \qquad
+    A\T x\ge L\one_n\ge(\vstar-\eps)\one_n.
+\]
+Thus \((x,y)\) is also \(\eps\)-optimal.
+\end{proof}
+
+The implication is that the value \(\vstar\) is not needed to certify success. It is enough to produce a pair 
+\((x,y)\) with small duality gap:
+\[
+    \gap(x,y)
+    =
+    \max_i(Ay)_i-\min_j(A\T x)_j
+    \le\eps.
+\]
+This condition only involves best responses to the two strategies. Computationally, the algorithms do not need
+to solve the linear programs for the value, nor do they need to know \(\vstar\) in advance. They only need to construct strategies
+whose best-response upper and lower bounds nearly coincide.
+
+Exact linear programming is possible, but it is not compatible with sublinear entry-query complexity: even writing all 
+constraints
+\[
+    Ay\le v\one_m,
+    \qquad
+    A\T x\ge v\one_n
+\]
+requires access to all the matrix entries, which costs $\Theta(mn)$.
+
+
+%-----------------------------------------------------------------------------
+\section{Fictitious play}\label{sec:fictitious}
+%-----------------------------------------------------------------------------
+
+Fictitious play is one of the earliest iterative procedures for computing equilibria in matrix games. In the
+Brown--Robinson process, each player records the empirical frequency of the opponent's past pure actions and best-responds to
+that empirical distribution at every round. Each player treats the opponent's past empirical behavior as the mixed strategy to 
+which the next action should respond.
+
+Formally, let \(X(t)\in\R^m\) record Alice's cumulative row counts and let \(Y(t)\in\R^n\) record Bob's cumulative column counts
+after \(t\) rounds, with \(X(0)=Y(0)=0\). At round \(t+1\),
+\[
+  X(t{+}1)=X(t)+e_{i(t)},
+  \qquad
+  i(t)\in\argmax_{i\in[m]}(AY(t))_i,
+\]
+\[
+  Y(t{+}1)=Y(t)+e_{j(t)},
+  \qquad
+  j(t)\in\argmin_{j\in[n]}(A\T X(t))_j.
+\]
+For \(t>0\), this is equivalent to saying that Alice best-responds to Bob's empirical strategy \(Y(t)/t\), and Bob
+best-responds to Alice's empirical strategy \(X(t)/t\). At \(t=0\), both score vectors are zero.
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\KwIn{Matrix game \(A\in\R^{m\times n}\)}
+\KwOut{An infinite sequence of empirical strategy pairs \(\bigl(X(t)/t,\ Y(t)/t\bigr)_{t\ge1}\)}
+\(X\leftarrow \zero_m\); \quad \(Y\leftarrow \zero_n\); \quad \(t\leftarrow 0\)\;
+\While{\normalfont true}{
+  \(i\leftarrow\) any index in \(\argmax_{i\in[m]}(AY)_i\) \tcp*{Alice best-responds}
+  \(j\leftarrow\) any index in \(\argmin_{j\in[n]}(A\T X)_j\) \tcp*{Bob best-responds}
+  \(X_i\leftarrow X_i+1\); \quad \(Y_j\leftarrow Y_j+1\)\;
+  \(t\leftarrow t+1\)\;
+  output \(\bigl(X/t,\ Y/t\bigr)\)\;
+}
+\caption{Brown--Robinson fictitious play}
+\label{alg:fictitious}
+\end{algorithm}
+
+\begin{fact}[Robinson 1951 \cite{Robinson1951}]\label{fact:robinson}
+For every finite two-player zero-sum matrix game, the empirical strategies generated by \Cref{alg:fictitious} satisfy
+\[
+  \gap\bigl(X(t)/t,\;Y(t)/t\bigr)\longrightarrow0
+  \qquad\text{as }t\to\infty .
+\]
+Consequently, for every \(\eps>0\), there exists a time \(T\) such that, for every \(t\ge T\), the pair
+\[
+    \bigl(X(t)/t,\;Y(t)/t\bigr)
+\]
+is an \(\eps\)-Nash equilibrium and an \(\eps\)-optimal pair.
+\end{fact}
+
+\Cref{fact:robinson} shows that fictitious play converges to the set of Nash equilibria in the zero-sum case. More precisely,
+the empirical strategy pairs eventually have arbitrarily small duality gap and therefore, by \Cref{lem:gap-certificate}, become
+arbitrarily good approximate Nash equilibria. However, this is only an asymptotic statement: by itself, it does not say how large
+\(t\) must be in order to obtain a prescribed accuracy \(\eps\).
+
+\begin{fact}[Shapiro 1958 \cite{Shapiro1958}]\label{fact:shapiro}
+In a finite two-player zero-sum matrix game, for every \(t\ge1\),
+\[
+\gap\!\left(\frac{X(t)}{t},\,\frac{Y(t)}{t}\right)
+\le
+2^{m+n}\,t^{-1/(m+n-2)}.
+\]
+Consequently, if
+\[
+t\ge\left(\frac{2^{m+n}}{\eps}\right)^{m+n-2},
+\]
+then \(\bigl(X(t)/t,\;Y(t)/t\bigr)\) is an \(\eps\)-Nash equilibrium and an \(\eps\)-optimal pair.
+\end{fact}
+
+The bound in \Cref{fact:shapiro} is extremely weak as an algorithmic guarantee. The number of rounds
+needed to certify gap at most \(\eps\) grows like
+\[
+  \left(\frac{2^{m+n}}{\eps}\right)^{m+n-2},
+\]
+which is exponential in the dimension of the game.
+
+%-----------------------------------------------------------------------------
+\section{Skew-symmetric games}\label{sec:skew}
+%-----------------------------------------------------------------------------
+
+\begin{definition}
+A square matrix $M\in\R^{N\times N}$ is skew-symmetric if $M=-M\T$, equivalently $M_{ij}=-M_{ji}$ for all $i,j$.
+\end{definition}
+
+\begin{lemma}[Value of a skew-symmetric game]\label{lem:skew-value}
+If $M=-M\T$, the value of the matrix game with payoff matrix $M$ is zero.
+\end{lemma}
+\begin{proof}
+For every $q\in\DeltaK{N}$,
+\[
+  q\T Mq=(q\T Mq)\T=q\T M\T q=q\T(-M)q=-q\T Mq,
+\]
+hence $q\T Mq=0$. Therefore, for every Bob strategy $q$, $\max_i(Mq)_i\ge q\T Mq=0$, so Bob cannot force the payoff below zero.
+For every Alice strategy $q$, $\min_j(M\T q)_j\le q\T Mq=0$, so Alice cannot force it above zero. By \Cref{fact:minimax}, the
+value is exactly zero.
+\end{proof}
+
+\begin{corollary}[One vector serves both players]\label{cor:one-vector}
+If $M=-M\T$ and $q\in\DeltaK{N}$ satisfies $Mq\le\eps\one_N$, then $q$ is an $\eps$-optimal strategy for both Bob and Alice.
+\end{corollary}
+\begin{proof}
+Since the value is zero (\Cref{lem:skew-value}), Bob's condition in \Cref{def:eps-optimal} is exactly $Mq\le\eps\one_N$. Alice's
+condition is $M\T q\ge-\eps\one_N$; since $M\T q=-Mq$, this follows.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{The Gibbs distribution}\label{sec:gibbs}
+%-----------------------------------------------------------------------------
+
+\begin{definition}[Gibbs distribution]\label{def:gibbs}
+For a vector $z\in\R^N$ and inverse temperature (learning-rate parameter) $\eta>0$, the Gibbs distribution is
+$G_\eta(z)\in\DeltaK{N}$ with
+\[
+  G_\eta(z)_i=\frac{\exp(\eta z_i)}{\sum_{r=1}^N\exp(\eta z_r)}.
+\]
+\end{definition}
+
+\begin{lemma}[Shift invariance]\label{lem:gibbs-shift}
+For every scalar $c$, $G_\eta(z+c\one_N)=G_\eta(z)$.
+\end{lemma}
+\begin{proof}
+\[
+  G_\eta(z+c\one_N)_i=\frac{\exp(\eta z_i)\exp(\eta c)}{\sum_r\exp(\eta z_r)\exp(\eta c)}=\frac{\exp(\eta z_i)}
+  {\sum_r\exp(\eta z_r)}=G_\eta(z)_i. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Temperature limits]\label{lem:gibbs-temp}
+The Gibbs distribution satisfies the following two limits.
+\begin{enumerate}
+    \item If $z\in\R^N$ has a unique maximizer $r^\star\in[N]$, i.e.,
+    $z_{r^\star}>z_r$ for every $r\neq r^\star$, then
+    $G_\eta(z)\to e_{r^\star}$ as $\eta\to\infty$.
+
+    \item For every $z\in\R^N$, $G_\eta(z)\to\one_N/N$ as $\eta\to0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For the first limit, we use the shift-invariance from \Cref{lem:gibbs-shift}:
+$G_\eta(z)=G_\eta(z-z_{r^\star}\one_N)$. Since $r^\star$ is the unique maximizer,
+the shifted vector satisfies $z_i-z_{r^\star}<0$ for every $i\neq r^\star$, while
+$z_{r^\star}-z_{r^\star}=0$. Hence, as $\eta\to\infty$,
+$\exp(\eta(z_i-z_{r^\star}))\to0$ for every $i\neq r^\star$, whereas
+$\exp(\eta(z_{r^\star}-z_{r^\star}))=1$. Therefore the denominator of
+$G_\eta(z-z_{r^\star}\one_N)$ converges to $1$, the numerator of the
+$r^\star$-th coordinate converges to $1$, and every other numerator converges
+to $0$. Thus $G_\eta(z)\to e_{r^\star}$.
+
+For the second limit, as $\eta\to0$ we have $\exp(\eta z_r)\to1$ for every
+$r\in[N]$. Hence the denominator $\sum_{r=1}^N\exp(\eta z_r)$ converges to
+$N$, while each numerator converges to $1$. Therefore every coordinate of
+$G_\eta(z)$ converges to $1/N$, that is, $G_\eta(z)\to\one_N/N$.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{EREW PRAM and entry-query model}\label{sec:model}
+%-----------------------------------------------------------------------------
+
+In the PRAM (Parallel Random Access Machine), $p$ synchronous processors operate in lockstep on a shared memory, each executing
+one unit-cost instruction per step. Variants differ in how they handle simultaneous access to the same cell, to avoid race
+conditions. Here, we consider the EREW (Exclusive-Read Exclusive-Write) PRAM model: in one synchronous step, no two processors
+may read from the same cell, and no two may write to the same cell. This is the most restrictive variant: a bound proved for EREW
+holds for the less conservative CREW and CRCW models (C = Concurrent).
+
+\begin{fact}[Brent scheduling theorem \cite{Brent1974}]\label{fact:brent}
+    A computation representable as a DAG (Directed Acyclic Graph) of $W$ elementary operations with critical path length (depth)
+    $D$ can be scheduled on $p$ processors, each performing unit-cost operations, in time $O(W/p+D)$.
+\end{fact}
+
+The classical algorithm uses only four primitives:
+\begin{enumerate}
+    \item prefix sums over an array;
+    \item sampling from a discrete distribution via cumulative probabilities;
+    \item coordinatewise vector updates;
+    \item parallel maximum tests.
+\end{enumerate}
+
+All these operations can be implemented having total work $W=O(N)$ and a critical path, in their DAG representation, of length
+$D=O(\log N)$. Taking $p=N/\log N$ processors, by the Brent theorem we get a running time of
+\[
+  O\!\left(\frac{N}{N/\log N}+\log N\right)=O(\log N),
+\]
+for each of the four primitives.
+
+\begin{definition}[Entry-query oracle model]\label{def:query}
+An algorithm for $A\in[-1,1]^{m\times n}$ has \emph{entry-query access} to $A$ if its only means of obtaining information about
+$A$ is through calls to an oracle $\mathcal O_A$ that, given $(i,j)\in[m]\times[n]$, returns $A_{ij}$. The \emph{query complexity}
+of an execution is the number of calls to $\mathcal O_A$; all other operations, such as arithmetic, comparisons, random sampling,
+and accesses to the algorithm's internal data structures, are ignored by this complexity measure. When running time is analyzed,
+these operations are instead charged separately at unit cost.
+\end{definition}
+
+%-----------------------------------------------------------------------------
+\section{Qubits, registers, and measurement}\label{sec:qubits}
+%-----------------------------------------------------------------------------
+
+Both a classical bit and a quantum bit (\emph{qubit}) are physical systems that store information. 
+While a bit can be only in the two states \(\{0,1\}\), the states of a qubit are all the unit vectors of the two-dimensional
+Hilbert space \(\C^2\). Using the \emph{computational basis}
+\[
+    \ket0=\binom10,
+    \qquad
+    \ket1=\binom01,
+\]
+a qubit state is written as
+\[
+  \ket\psi=\alpha\ket0+\beta\ket1,
+  \qquad \alpha,\beta\in\C,
+  \qquad |\alpha|^2+|\beta|^2=1.
+\]
+The complex numbers \(\alpha,\beta\) are the \emph{amplitudes}. The normalization is forced by the following measurement rule, a
+postulate of quantum mechanics.
+
+\begin{definition}[Born rule, single qubit]\label{def:born-rule}
+Measuring a qubit in the state \(\ket\psi=\alpha\ket0+\beta\ket1\) in the computational basis produces the classical outcome
+\(0\) with probability \(|\alpha|^2\) and \(1\) with probability \(|\beta|^2\). If the outcome is \(b\in\{0,1\}\), the
+post-measurement state is \(\ket b\), and all information about \(\alpha,\beta\) is lost.
+\end{definition}
+
+\subsection{Many qubits and the tensor product}
+
+The Hilbert space of two qubits is the tensor product \(\C^2\otimes\C^2\cong\C^4\), with computational basis
+\[
+    \ket{00},\ket{01},\ket{10},\ket{11}.
+\]
+In general, a register, i.e., a system of \(q\) qubits, lives in the Hilbert space
+\[
+  (\C^2)^{\otimes q}\cong\C^{2^q},
+  \qquad
+  \ket\psi=\sum_{b\in\{0,1\}^q}\alpha_b\ket b,
+  \qquad \sum_b|\alpha_b|^2=1,
+\]
+and the Born rule extends to a measurement of the whole register.
+
+\begin{definition}[Born rule, computational-basis measurement]\label{def:born}
+Measuring a \(q\)-qubit register in the state \(\ket\psi=\sum_b\alpha_b\ket b\) in the computational basis returns the basis
+string \(b\in\{0,1\}^q\) with probability \(|\alpha_b|^2\) and leaves the register in the state \(\ket b\), erasing all other
+amplitudes.
+\end{definition}
+
+Since \(q\) physical qubits carry \(2^q\) complex amplitudes, a length-\(N\) vector can be encoded in only \(\log_2 N\) qubits
+(\Cref{sec:amp-encoding}). The difficulty is that those \(2^q\) amplitudes are not \(2^q\) readable registers, since, by the 
+Born rule, measuring returns a single basis string. The exponential information is present but not directly accessible.
+
+A state that factorizes as \(\ket\psi=\ket{\psi_1}\otimes\ket{\psi_2}\) is a \emph{product} state; one that does not is
+\emph{entangled}, e.g., the Bell state \(\tfrac1{\sqrt2}(\ket{00}+\ket{11})\).
+\subsection{Unitary evolution}
+
+Between the preparation phase, i.e., the initialization of the qubits, and the measurement phase, a closed $q$-qubit quantum 
+system evolves through a \emph{unitary} operator: a linear map $U$ on $\C^{2^q}$ with $U^\dagger U=I$, equivalently one that 
+preserves the $\ell_2$ norm and hence maps unit vectors to unit vectors. 
+There are two relevant properties. First, unitary maps are 
+\emph{reversible} ($U^{-1}=U^\dagger$ is itself a valid operation), in contrast to classical logic gates such as \textsc{and}, 
+which discard information. Second, by linearity $U$ acts on every branch of a superposition simultaneously:
+\[
+  U\Bigl(\sum_b\alpha_b\ket b\Bigr)=\sum_b\alpha_b\,U\ket b.
+\]
+A quantum algorithm therefore consists of three conceptual steps: prepare an initial state, apply a sequence of unitary
+transformations that redistribute its amplitudes, and finally measure the state. The goal is to make the amplitudes leading 
+to the final answer interfere constructively (increasing them) and amplitudes leading to a wrong answer interfere destructively 
+(decreasing them, possibly cancelling them), so that the desired answer is observed with high probability.
+
+\subsection{Encoding data in amplitudes}\label{sec:amp-encoding}
+
+To encode a vector with a $q$-qubit register, one stores it in the amplitudes. For $u\in\R^N$ (with $N=2^q$ after padding), the
+\emph{amplitude encoding} of $u$ is
+\[
+  \ket u:=\frac1{\norm u_2}\sum_{i=1}^N u_i\ket i,
+\]
+a single state of $\log_2 N$ qubits that carries all $N$ entries. The compression is exponential. However, the encoding is 
+$\ell_2$-normalized, so what one can extract are inner products and squared magnitudes, and every quantity read out through 
+the Born rule appears under a square root. Moreover, recovering even a single amplitude $u_i$ is not a free
+lookup: it requires estimating an inner product through amplitude estimation (\Cref{sec:ampamp}). Thus amplitude encoding is 
+compact, but extracting information from the encoded vector requires additional quantum primitives.
+
+%-----------------------------------------------------------------------------
+\section{The quantum input model}\label{sec:qinput}
+%-----------------------------------------------------------------------------
+
+\begin{definition}[Quantum entry oracle]\label{def:qoracle}
+A \emph{quantum entry oracle} for $A\in[-1,1]^{m\times n}$ is a unitary $\mathcal O_A$ acting on an index register and a value
+register as
+\[
+  \mathcal O_A\,\ket i\ket j\ket{0}=\ket i\ket j\ket{A_{ij}},
+\]
+where $A_{ij}$ is written to fixed finite precision. By linearity $\mathcal O_A$ acts on a superposition of index pairs in a
+single call,
+\[
+  \mathcal O_A\sum_{i,j}\alpha_{ij}\ket i\ket j\ket 0=\sum_{i,j}\alpha_{ij}\ket i\ket j\ket{A_{ij}},
+\]
+entangling the value register with the queried entries. In the sparse model, a second oracle returns, for a column $j$ and an
+index $\ell\le s$, the row of the $\ell$-th nonzero entry of that column. The quantum query complexity of an algorithm is the
+number of calls to $\mathcal O_A$ and its inverse $\mathcal O_A^\dagger$.
+\end{definition}
+
+%-----------------------------------------------------------------------------
+\section{Amplitude amplification and estimation}\label{sec:ampamp}
+%-----------------------------------------------------------------------------
+
+Amplitude amplification and amplitude estimation are the two basic primitives that turn probabilities encoded in amplitudes into
+algorithmic speedups. Suppose a unitary \(U\) prepares
+\[
+  U\ket\zero
+  =
+  \ket\psi
+  =
+  \sqrt a\,\ket{\psi_{\mathrm{good}}}
+  +
+  \sqrt{1-a}\,\ket{\psi_{\mathrm{bad}}},
+\]
+where the good and bad components are orthonormal, and where measuring the state gives a good outcome with probability
+\(a\). We also assume that there is a marking operation that recognizes the good subspace. If an outcome is good or bad, 
+clearly, depends on the problem that we are considering. 
+
+\subsection{Amplitude amplification}
+
+Classically, if an experiment succeeds with probability \(a\), repeating it until success takes \(\Theta(1/a)\) trials in
+expectation. Amplitude amplification improves this to \(\Theta(1/\sqrt a)\) coherent repetitions.
+
+The idea is the same as in Grover search. The state \(\ket\psi\) lies in the two-dimensional plane spanned by
+\(\ket{\psi_{\mathrm{good}}}\) and \(\ket{\psi_{\mathrm{bad}}}\). By alternating two reflections, one about the initial state and
+one about the good subspace, the algorithm rotates \(\ket\psi\) toward the good direction. After
+\(\Theta(1/\sqrt a)\) such rotations, measuring gives a good outcome with constant probability.
+
+\begin{fact}[Amplitude amplification \cite{BHMT02}]\label{fact:ampamp}
+Given \(U\), \(U^{-1}\), and reflections about \(\ket\zero\) and about the good subspace, one can prepare a state
+\(O(\delta)\)-close to \(\ket{\psi_{\mathrm{good}}}\) using
+\[
+  O\!\left(\frac1{\sqrt a}\log\frac1\delta\right)
+\]
+applications of \(U\) and \(U^{-1}\).
+\end{fact}
+
+\subsection{Amplitude estimation}
+
+Amplitude estimation uses the same amplification operator, but instead of boosting the good outcome, it estimates the success
+probability \(a\). Informally, the amplification operator performs a rotation whose angle is determined by \(a\). Estimating this
+angle gives an estimate of \(a\).
+
+\begin{fact}[Amplitude estimation \cite{BHMT02}]\label{fact:ampest}
+There is a quantum algorithm that outputs an estimate \(\widetilde a\) of \(a\) with
+\[
+  |\widetilde a-a|\le\delta
+\]
+using \(O(1/\delta)\) applications of \(U\) and \(U^{-1}\), with high probability. For the relative error, it outputs
+\(\widetilde a\) satisfying
+\[
+  |\widetilde a-a|\le\delta a
+\]
+using
+\[
+  O\!\left(\frac1{\delta\sqrt a}\right)
+\]
+applications of \(U\) and \(U^{-1}\).
+\end{fact}
+
+Amplitude amplification produces a sample; amplitude estimation produces a number.
+
+%-----------------------------------------------------------------------------
+\section{Quantum maximum finding}\label{sec:maxfind}
+%-----------------------------------------------------------------------------
+
+Quantum maximum finding is the quantum analogue of scanning a list and keeping the largest value seen so far. If the list has
+length \(N\), a classical scan needs \(N\) evaluations. The D\"urr--H\o yer algorithm uses amplitude amplification to find the
+maximum with only \(\Ot(\sqrt N)\) evaluations.
+
+\begin{fact}[Quantum maximum finding \cite{DH96}]\label{fact:maxfind}
+Given quantum access to values \(f(1),\dots,f(N)\), there is a quantum algorithm that returns an index attaining, or a value
+additively approximating, \(\max_i f(i)\) using \(\Ot(\sqrt N)\) evaluations, with high probability.
+\end{fact}
+
+Thus quantum maximum finding replaces the classical linear scan for the largest score with a procedure of square-root cost.
+
+%-----------------------------------------------------------------------------
+\section{Block-encodings}\label{sec:blockenc}
+%-----------------------------------------------------------------------------
+
+A quantum operation must be unitary. Therefore an arbitrary matrix \(M\) cannot, in general, be applied directly as a quantum
+operation: \(M\) may fail to preserve norms, may not be invertible, and may not even be square in the most general setting. A
+block-encoding solves this by embedding a scaled copy of \(M\) into a larger unitary acting on extra qubits.
+
+For a matrix \(M\), we write $ \norm M := \max_{\norm x_2=1}\norm{Mx}_2,$
+namely the operator norm, also called the spectral norm. Equivalently, \(\norm M\) is the largest singular value of \(M\). It
+measures the largest factor by which \(M\) can stretch a unit vector.
+
+The extra qubits used by the larger unitary are called \emph{ancilla qubits}. They are auxiliary qubits introduced only to make
+the operation unitary. The original register on which \(M\) is supposed to act is called the \emph{system register}. Thus the
+full Hilbert space is a tensor product
+\[
+    \mathcal H_{\mathrm{anc}}\otimes\mathcal H_{\mathrm{sys}},
+\]
+where the ancilla register is used as a control and workspace, while the system register contains the input state.
+
+\begin{definition}[Block-encoding]\label{def:blockenc}
+Let \(M\in\C^{d\times d}\) with \(\norm M\le\alpha\). A unitary \(U\), acting on \(a\) ancilla qubits and on a \(d\)-dimensional
+system register, is an \emph{\((\alpha,a)\)-block-encoding} of \(M\) if
+\[
+  \bigl(\bra\zero\otimes I\bigr)\,U\,\bigl(\ket\zero\otimes I\bigr)=\frac{M}{\alpha}.
+\]
+Here \(\ket\zero\) denotes the all-zero state of the ancilla register, and \(I\) is the identity on the system register.
+Equivalently, if \(U\) is written in block form according to the ancilla state, then the block obtained by starting and ending
+with the ancilla in \(\ket\zero\) is exactly \(M/\alpha\):
+\[
+    U
+    =
+    \begin{pmatrix}
+        M/\alpha & *\\
+        *        & *
+    \end{pmatrix}.
+\]
+The parameter \(\alpha\) is called the \emph{subnormalization}.
+\end{definition}
+
+The scaling by \(\alpha\) is necessary because the top-left block of a unitary must have operator norm at most one. Since
+\(\norm M\le\alpha\), the scaled matrix \(M/\alpha\) satisfies $ \norm{M/\alpha}\le1$, so it can appear as a sub-block of a 
+unitary.
+
+Operationally, a block-encoding lets us apply \(M\) coherently, up to the scaling factor \(\alpha\). Indeed, for any system state
+\(\ket\psi\),
+\[
+    U\ket\zero\ket\psi
+    =
+    \ket\zero\,\frac{M\ket\psi}{\alpha}
+    +
+    \ket{\mathrm{orth}},
+\]
+where \(\ket{\mathrm{orth}}\) denotes a state whose ancilla component is orthogonal to \(\ket\zero\). If the ancilla were measured
+and the outcome were \(\ket\zero\), then the system register would be proportional to \(M\ket\psi\). Thus the block-encoding
+implements \(M\) on the successful branch. If this branch has small probability, amplitude amplification can be used to increase
+its probability.
+
+%-----------------------------------------------------------------------------
+\section{Quantum singular value transformation}\label{sec:qsvt}
+%-----------------------------------------------------------------------------
+
+Quantum singular value transformation (QSVT) is the tool that turns a block-encoding of a matrix into a block-encoding of a
+polynomial function of that matrix. A polynomial function of a matrix is defined by substituting the matrix into a polynomial.
+For example, if $P(x)=c_0+c_1x+c_2x^2+\cdots+c_dx^d$, then $P(M)=c_0I+c_1M+c_2M^2+\cdots+c_dM^d$.
+
+Throughout this report, we only need the diagonal case. If $D=\diag(u_1,\dots,u_N)$, then applying a polynomial to \(D\) simply 
+applies it entrywise: $P(D) = \diag(P(u_1),\dots,P(u_N))$.
+
+Since the block-encoding contains the scaled matrix \(D/\alpha\), QSVT gives access to
+\[
+    P(D/\alpha)
+    =
+    \diag(P(u_1/\alpha),\dots,P(u_N/\alpha)).
+\]
+Thus, if \(D\) is block-encoded, QSVT allows us to coherently implement a diagonal transformation of the form
+\[
+    D
+    \longmapsto
+    \diag(P(u_1/\alpha),\dots,P(u_N/\alpha)),
+\]
+where \(P\) is a polynomial bounded on \([-1,1]\). The cost is proportional to the degree of \(P\).
+
+\begin{fact}[QSVT \cite{GSLW19}]\label{fact:qsvt}
+Let \(U\) be an \((\alpha,a)\)-block-encoding of \(M\), and let \(P:[-1,1]\to\mathbb R\) be a degree-\(d\) polynomial
+satisfying either
+\begin{itemize}
+    \item[(i)] \(|P(x)|\le\tfrac12\) for every \(x\in[-1,1]\), with no parity restriction, or
+    \item[(ii)] \(|P(x)|\le1\) for every \(x\in[-1,1]\) and \(P\) has the same parity as \(d\):
+    \[
+        P(-x)=(-1)^dP(x).
+    \]
+\end{itemize}
+Then there is a quantum circuit implementing a block-encoding of the polynomial transformation \(P(M/\alpha)\), using
+\(O(d)\) applications of \(U\) and \(U^{-1}\), up to additional polylogarithmic overhead.
+\end{fact}
+
+%-----------------------------------------------------------------------------
+\section{Polynomial approximations}\label{sec:poly}
+%-----------------------------------------------------------------------------
+
+QSVT can implement polynomial transformations, while the Gibbs sampler needs non-polynomial functions: exponentials, 
+threshold functions, and reciprocal square roots. We therefore use polynomial approximations to these functions.
+
+\begin{fact}[Polynomial approximation of the exponential \cite{GSLW19}]\label{fact:poly-exp}
+For \(\beta\ge1\) and \(\delta\in(0,1]\), there is a polynomial \(P\) of degree
+\[
+  d=O\!\left(\beta\,\log(1/\delta)\right)
+\]
+such that
+\[
+    |P(x)|\le\frac12\qquad\text{for every }x\in[-1,1],
+\]
+and \(P\) \(\delta\)-approximates \(x\mapsto e^{\beta x}/4\) on the negative half of the interval:
+\[
+    \left|P(x)-\frac{e^{\beta x}}{4}\right|\le\delta
+    \qquad\text{for every }x\in[-1,0].
+\]
+\end{fact}
+
+\begin{fact}[Polynomial approximation of a threshold \cite{GSLW19}]\label{fact:poly-sign}
+For a gap \(\Delta\in(0,1)\) and \(\delta\in(0,1]\), there is an odd polynomial \(Q\) of degree
+\[
+    O\!\left(\frac1\Delta\log\frac1\delta\right)
+\]
+that \(\delta\)-approximates the sign function away from the gap, i.e.,
+\[
+    |Q(x)-\sign(x)|\le\delta
+    \qquad\text{for every }x\in[-1,-\Delta]\cup[\Delta,1],
+\]
+and is bounded by one on the whole interval:
+\[
+    \norm Q_{[-1,1]}\le1.
+\]
+\end{fact}
+
+\begin{fact}[Inverse-square-root polynomial \cite{GSLW19}]\label{fact:poly-recip}
+For \(\Delta\in(0,1]\) and \(\delta\in(0,1]\), there is an even polynomial \(R\) of degree
+\[
+    O\!\left(\frac1\Delta\log\frac1\delta\right)
+\]
+that \(\delta\)-approximates \(x\mapsto\sqrt{\Delta/x}\) on \([\Delta,1]\), i.e.,
+\[
+    \bigl|R(x)-\sqrt{\Delta/x}\bigr|\le\delta
+    \qquad\text{for every }x\in[\Delta,1],
+\]
+and is bounded by one on the whole interval:
+\[
+    \norm R_{[-1,1]}\le1.
+\]
+\end{fact}
+
+The exponential polynomial is used to create Gibbs weights. The threshold polynomial separates light and heavy coordinates in
+the sparse sampler. The reciprocal-square-root polynomial removes the bias introduced by the sparse proposal distribution.
+
+%-----------------------------------------------------------------------------
+\section{QCRAM model}\label{sec:qcram}
+%-----------------------------------------------------------------------------
+
+A Quantum-read/Classical-write Random Access Memory (QCRAM) is a memory containing classically stored data that can be 
+queried coherently by a quantum algorithm.
+
+More precisely, suppose the memory stores values \(w_1,\dots,w_K\). A QCRAM access implements the map
+\[
+  \sum_i\alpha_i\ket i\ket0
+  \longmapsto
+  \sum_i\alpha_i\ket i\ket{w_i}.
+\]
+Thus, if the address register is in a superposition of indices, the memory returns the corresponding superposition of values.
+The data are written classically, but they can be read quantumly. In the cost model used in the quantum algorithm, one such
+coherent memory access costs \(\Ot(1)\).
+
+\begin{fact}[QCRAM state preparation \cite{GR02,KP17}]\label{fact:qcram}
+Under the \(\Ot(1)\)-per-access QCRAM cost model, the amplitude-loading unitary
+\[
+  \ket0\ket\zero
+  \longmapsto
+  \ket0\sum_i\sqrt{\frac{w_i}{\beta}}\ket i
+  +
+  \ket1\ket{\mathrm{garbage}},
+  \qquad
+  \beta=\sum_i w_i,
+\]
+where \(w_i\ge0\), can be implemented with polylogarithmic overhead in the number of stored weights.
+\end{fact}
+
+Without polylogarithmic-time QCRAM state preparation, loading the current weight vector could cost
+\(\Omega(K)\), linear in the number of stored weights. Therefore, the quantum bounds in this report are always stated in
+the QCRAM input model.
+
+%=============================================================================
+\chapter{The skew-symmetric algorithm}\label{ch:symmetric}
+%=============================================================================
+
+We analyze the Grigoriadis--Khachiyan randomized approximation algorithm for skew-symmetric matrix games.
+Although this is a restricted class of zero-sum games, it contains the main probabilistic idea behind the general algorithm:
+replacing pure best responses with samples from a Gibbs distribution over cumulative payoffs.
+
+The chapter is organized as follows. \Cref{sec:skew-setting} reduces skew-symmetric games to the one-sided condition
+\(Mq\le\eps\one_N\). \Cref{sec:skew-algorithm} presents the randomized algorithm, and
+\Cref{sec:skew-stop-correctness} proves correctness whenever the algorithm stops. \Cref{sec:skew-gibbs-invariant} proves that
+the maintained sampling distribution is the Gibbs distribution of the cumulative payoff vector. \Cref{sec:skew-potential}
+introduces the potential function used to control the largest coordinate of \(U(t)\), while \Cref{sec:skew-cancellation}
+identifies the key skew-symmetry cancellation \(p^TMp=0\). \Cref{sec:skew-iteration-bound} proves that the stopping condition
+holds after \(O(\eps^{-2}\log N)\) iterations with constant probability. Finally, \Cref{sec:skew-expected-iterations} turns this
+constant-probability bound into an expected-iteration bound, and \Cref{sec:skew-cost} derives the sequential and parallel
+running times.
+
+%-----------------------------------------------------------------------------
+\section{Setting}\label{sec:skew-setting}
+%-----------------------------------------------------------------------------
+
+Let $ M\in[-1,1]^{N\times N}, \: M=-M\T$. By \Cref{lem:skew-value}, the value of the game is zero: skew-symmetry forces
+$q\T Mq=0$ for every $q$, so neither player can guarantee a positive payoff. By \Cref{cor:one-vector}, the two-sided
+$\eps$-optimality problem then collapses to a one-sided one: it is enough to find a distribution $q\in\DeltaK{N}$ such that
+$ Mq\le\eps\one_N$, since the same $q$ certifies $\eps$-optimality for both players. The algorithm constructs such a $q$ as an
+average of sampled pure actions. It maintains a count vector $X(t)\in\R^N$, where $X_i(t)$ counts how many times coordinate
+$i$ has been selected up to time $t$. The output at time $t$ is $q(t)=\frac{X(t)}{t}$. It also maintains the cumulative
+payoff vector $U(t)=M X(t)$. The stopping condition $U(t)/t\le\eps\one_N$ corresponds exactly to $Mq(t)\le\eps\one_N$.
+
+%-----------------------------------------------------------------------------
+\section{Algorithm}\label{sec:skew-algorithm}
+%-----------------------------------------------------------------------------
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\KwIn{Skew-symmetric matrix $M\in[-1,1]^{N\times N}$, accuracy $\eps\in(0,1]$}
+\KwOut{Distribution $q\in\DeltaK{N}$ such that $Mq\le\eps\one_N$}
+$X\leftarrow 0\in\R^N$\;
+$U\leftarrow 0\in\R^N$\;
+$p\leftarrow \one_N/N$\;
+$t\leftarrow 0$\;
+\Repeat{$U_i/t\le \eps$ for every $i\in[N]$}{
+  sample $k\in[N]$ with probability $p_k$\;
+  $X\leftarrow X+e_k$\;
+  $U\leftarrow U+Me_k$\;
+  $W\leftarrow \sum_{r=1}^N p_r\exp(\eps M_{rk}/2)$\;
+  $p_i\leftarrow p_i\exp(\eps M_{ik}/2)/W$ for every $i\in[N]$\;
+  $t\leftarrow t+1$\;
+}
+\Return{$q\leftarrow X/t$}\;
+\caption{Randomized fictitious play for skew-symmetric games}
+\label{alg:skew}
+\end{algorithm}
+
+The updates $X\leftarrow X+e_k$ and $U\leftarrow U+Me_k$ are vector updates. Since $X$ is incremented by $e_k$, the update
+$U\leftarrow U+Me_k$ preserves the invariant $U=MX$. The probability update is interpreted componentwise:
+\[
+  p_i\leftarrow \frac{p_i\exp(\eps M_{ik}/2)}{W},
+  \qquad i\in[N],
+\]
+where $W$ is the normalizing constant that makes the updated vector $p$ sum to one.
+
+The algorithm is therefore a randomized and smoothed version of best-response dynamics. Coordinates with larger cumulative
+payoff $U_i$ receive larger exponential weight and are sampled with larger probability.
+
+%-----------------------------------------------------------------------------
+\section{Correctness if the algorithm stops}\label{sec:skew-stop-correctness}
+%-----------------------------------------------------------------------------
+
+Correctness is purely deterministic: if the algorithm stops, then the returned distribution satisfies the required
+inequality.
+
+\begin{lemma}\label{lem:stop-correct}
+If \Cref{alg:skew} stops at time $t$, then its output $q=X(t)/t$ satisfies $Mq\le\eps\one_N$.
+\end{lemma}
+
+\begin{proof}
+At every iteration the algorithm maintains the invariant $U(t)=MX(t)$. Hence, for the returned distribution
+$q=X(t)/t$,
+\[
+  Mq=M\frac{X(t)}{t}=\frac{MX(t)}{t}=\frac{U(t)}{t}.
+\]
+The stopping condition is precisely $U(t)/t\le\eps\one_N$. Therefore $Mq\le\eps\one_N$.
+\end{proof}
+
+By \Cref{cor:one-vector}, this $q$ is an $\eps$-optimal strategy for both players in the skew-symmetric game.
+
+%-----------------------------------------------------------------------------
+\section{Gibbs invariant}\label{sec:skew-gibbs-invariant}
+%-----------------------------------------------------------------------------
+
+We prove that the probability vector maintained by the algorithm is always the Gibbs distribution associated with the current 
+cumulative payoff vector $U(t)$, with inverse temperature $\eps/2$.
+
+\begin{proposition}[Gibbs invariant]\label{prop:gibbs-invariant}
+At every iteration $t$, the probability vector maintained by \Cref{alg:skew} satisfies
+\[
+    p(t)=G_{\eps/2}(U(t)).
+\]
+Equivalently, for every $i\in[N]$,
+\[
+    p_i(t)
+    =
+    \frac{\exp\!\left(\frac{\eps}{2}U_i(t)\right)}
+         {\sum_{r=1}^N\exp\!\left(\frac{\eps}{2}U_r(t)\right)}.
+\]
+\end{proposition}
+
+\begin{proof}
+Define the unnormalized weights
+\[
+  P_i(t)=\exp\!\left(\frac{\eps}{2}U_i(t)\right).
+\]
+We prove the invariant by induction on $t$. At $t=0$, $U(0)=0$, so $P_i(0)=1$ for every $i$. Hence
+$G_{\eps/2}(U(0))=\one_N/N$, which is exactly the initialization $p(0)=\one_N/N$.
+
+Assume now that $p(t)=G_{\eps/2}(U(t))$, and suppose that coordinate $k$ is sampled. The update
+$U(t+1)=U(t)+Me_k$ gives, componentwise, $U_i(t+1)=U_i(t)+M_{ik}$. Therefore,
+\[
+  P_i(t+1)
+  =
+  \exp\!\left(\frac{\eps}{2}U_i(t+1)\right)
+  =
+  P_i(t)\exp\!\left(\frac{\eps M_{ik}}{2}\right).
+\]
+Thus
+\[
+  G_{\eps/2}(U(t+1))_i
+  =
+  \frac{P_i(t)\exp(\eps M_{ik}/2)}
+       {\sum_{r=1}^N P_r(t)\exp(\eps M_{rk}/2)}.
+\]
+Dividing numerator and denominator by $\sum_{r=1}^N P_r(t)$, and using the induction hypothesis
+$p_i(t)=P_i(t)/\sum_{r=1}^N P_r(t)$, gives
+\[
+  G_{\eps/2}(U(t+1))_i
+  =
+  \frac{p_i(t)\exp(\eps M_{ik}/2)}
+       {\sum_{r=1}^N p_r(t)\exp(\eps M_{rk}/2)}.
+\]
+This is exactly the probability update performed by \Cref{alg:skew}. Hence
+$p(t+1)=G_{\eps/2}(U(t+1))$, and the invariant follows by induction.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Potential function}\label{sec:skew-potential}
+%-----------------------------------------------------------------------------
+
+The proof that the algorithm stops quickly uses a potential function. In this context, a potential function is a nonnegative
+scalar quantity attached to the current state of the algorithm whose evolution is easier to control than the individual
+coordinates directly. The potential is used to control the largest coordinate of $U(t)$. Since the stopping condition is
+$U(t)/t\le\eps\one_N$, it suffices to show that, after sufficiently many iterations, every coordinate of
+$U(t)$ is at most $\eps t$.
+
+A natural choice of potential function for this analysis is the normalization constant of the Gibbs distribution associated with
+the current cumulative payoff vector. Specifically, we define
+\[
+  \PhiPot(t)=\sum_{i=1}^N P_i(t)
+  =\sum_{i=1}^N\exp\!\left(\frac{\eps}{2}U_i(t)\right).
+\]
+Initially, $\PhiPot(0)=N$.
+
+If some coordinate $U_i(t)$ is large, then the corresponding term $\exp(\eps U_i(t)/2)$ is large, and therefore the whole sum
+$\PhiPot(t)$ is large. Conversely, an upper bound on $\PhiPot(t)$ gives an upper bound on every coordinate of $U(t)$, because each
+individual term is at most the total sum.
+
+Suppose that at time $t$ the algorithm samples coordinate $k$. Then
+\begin{align*}
+  \PhiPot(t+1)
+  &=\sum_i \exp\!\left(\frac{\eps}{2}(U_i(t)+M_{ik})\right)\\
+  &=\sum_i P_i(t)\exp\!\left(\frac{\eps M_{ik}}{2}\right)\\
+  &=\PhiPot(t)\sum_i p_i(t)\exp\!\left(\frac{\eps M_{ik}}{2}\right).
+\end{align*}
+This identity describes the change of the potential after a fixed choice of $k$.
+
+Consider the history $\mathcal F_t$ up to time $t$. Once $\mathcal F_t$ is fixed, the vectors $X(t)$, $U(t)$, $p(t)$, and the
+value $\PhiPot(t)$ are fixed as well. At iteration $t+1$, randomness is only in the sampling of coordinate $k$, which is
+drawn from the distribution $p(t)$. Therefore, for a fixed history $\mathcal F_t$, the conditional expectation is obtained by
+averaging the value of $\PhiPot(t+1)$ over all possible choices of $k$:
+\begin{align}
+  \E[\PhiPot(t+1)\mid\mathcal F_t]
+  &=
+  \sum_{k=1}^N
+  \Prob[k\text{ is sampled}\mid\mathcal F_t]\,
+  \PhiPot(t+1\mid k) \notag\\
+  &=
+  \sum_{k=1}^N
+  p_k(t)\,
+  \PhiPot(t+1\mid k).
+\label{eq:condexp-first}
+\end{align}
+Here $\PhiPot(t+1\mid k)$ denotes the value the potential takes at time $t+1$ conditioned on the sampled coordinate being $k$;
+it is a deterministic function of the fixed history $\mathcal F_t$ and of $k$. From the potential update derived above, for a
+fixed sampled coordinate $k$ we have
+\[
+  \PhiPot(t+1\mid k)
+  =
+  \PhiPot(t)
+  \sum_{i=1}^N p_i(t)
+  \exp\!\left(\frac{\eps M_{ik}}{2}\right).
+\]
+Substituting this expression into \eqref{eq:condexp-first} gives
+\begin{align}
+  \E[\PhiPot(t+1)\mid\mathcal F_t]
+  &=
+  \sum_{k=1}^N
+  p_k(t)\,
+  \PhiPot(t)
+  \sum_{i=1}^N p_i(t)
+  \exp\!\left(\frac{\eps M_{ik}}{2}\right) \notag\\
+  &=
+  \PhiPot(t)
+  \sum_{k=1}^N
+  \sum_{i=1}^N
+  p_k(t)p_i(t)
+  \exp\!\left(\frac{\eps M_{ik}}{2}\right) \notag\\
+  &=
+  \PhiPot(t)
+  \sum_{i=1}^N
+  \sum_{k=1}^N
+  p_i(t)p_k(t)
+  \exp\!\left(\frac{\eps M_{ik}}{2}\right).
+\label{eq:condexp}
+\end{align}
+The first equality is the definition of conditional expectation for a discrete random choice. The second uses
+$\Prob[k\text{ is sampled}\mid\mathcal F_t]=p_k(t)$. The third substitutes the fixed-$k$ expression for the next potential.
+The final equality only reorders the finite sums.
+
+%-----------------------------------------------------------------------------
+\section{The skew-symmetry cancellation}\label{sec:skew-cancellation}
+%-----------------------------------------------------------------------------
+
+\begin{fact}[Exponential upper bound]\label{fact:exp}
+For every $\eps\in(0,1]$ and every $a\in[-1,1]$,
+\[
+  \exp\!\left(\frac{\eps a}{2}\right)\le1+\frac{\eps a}{2}+\frac{\eps^2}{6}.
+\]
+\end{fact}
+
+% \begin{proof}
+% Write $x=\eps a/2$, so that $|x|\le\eps/2\le1/2$. By Taylor's theorem with Lagrange remainder, there is a $\xi$ between $0$ and
+% $x$ with
+% \[
+%  e^x=1+x+\frac{x^2}{2}e^{\xi}\le1+x+\frac{x^2}{2}e^{|x|}\le1+x+\frac{x^2}{2}e^{1/2}.
+% \]
+% Now $\tfrac12 e^{1/2}\le\tfrac12\cdot1.6488\le0.8244$, and $x^2=\eps^2a^2/4\le\eps^2/4$, so
+% \[
+%  \frac{x^2}{2}e^{1/2}\le0.8244\cdot\frac{\eps^2 a^2}{4}\le\frac{0.8244}{4}\,\eps^2\le\frac{\eps^2}{4}.
+% \]
+% This already gives the bound with constant $1/4$ in place of $1/6$, which is all the drift argument below requires. The sharper
+% constant $1/6$ holds as well: it is the value of $\tfrac{1}{2}e^{\xi}\cdot\tfrac14$ optimized in the relevant limit
+% $\eps\to0$, where $e^{\xi}\to1$ and the second-order coefficient of $e^x$ is exactly $\tfrac12$, giving
+% $\tfrac12\cdot\tfrac14=\tfrac18<\tfrac16$; a direct check over $\eps\in(0,1]$, $a\in[-1,1]$ confirms the inequality with
+% constant $1/6$, with equality approached only as $\eps\to0$, $a\to1$.
+% \end{proof}
+
+Apply \Cref{fact:exp} to each term in \eqref{eq:condexp}. For readability, write $p=p(t)$. Then
+\begin{align*}
+\E[\PhiPot(t+1)\mid\mathcal{F}_t]
+&\le
+\PhiPot(t)\sum_{i,k}p_i p_k
+\left(1+\frac{\eps M_{ik}}{2}+\frac{\eps^2}{6}\right)\\
+&=
+\PhiPot(t)\left(
+\sum_{i,k}p_i p_k
++\frac{\eps}{2}\sum_{i,k}p_i p_k M_{ik}
++\frac{\eps^2}{6}\sum_{i,k}p_i p_k
+\right).
+\end{align*}
+The first and third sums equal one because $p\in\DeltaK{N}$. The middle term is
+\[
+  \sum_{i,k}p_i p_k M_{ik}=p\T M p.
+\]
+Since $M$ is skew-symmetric,
+\[
+  p\T M p=(p\T M p)\T=p\T M\T p=-p\T M p,
+\]
+and hence $p\T Mp=0$. Therefore
+\begin{equation}
+  \E[\PhiPot(t+1)\mid\mathcal{F}_t]
+  \le
+  \PhiPot(t)\left(1+\frac{\eps^2}{6}\right).
+\label{eq:drift}
+\end{equation}
+
+The Gibbs distribution biases the next sample toward coordinates with larger cumulative payoff. This would produce
+a linear increase in the expected potential, represented by the first-order term $\frac{\eps}{2}p\T Mp.$
+However, since $M$ is skew-symmetric, $p\T Mp=0$, so this linear contribution vanishes. Consequently, the expected
+growth of the potential is governed only by the second-order term, yielding the bound in \eqref{eq:drift}. 
+
+%-----------------------------------------------------------------------------
+\section{Iteration bound}\label{sec:skew-iteration-bound}
+%-----------------------------------------------------------------------------
+
+Taking total expectation in \eqref{eq:drift} and unrolling gives
+\[
+  \E[\PhiPot(t)]
+  \le
+  \PhiPot(0)\left(1+\frac{\eps^2}{6}\right)^t
+  \le
+  N\exp\!\left(\frac{t\eps^2}{6}\right),
+\]
+using $1+u\le e^{u}$ with $u=\eps^2/6$. Choose
+\begin{equation}
+  t^*=4\eps^{-2}\ln N.
+\label{eq:tstar}
+\end{equation}
+Then
+\[
+  \E[\PhiPot(t^*)]
+  \le
+  N\exp\!\left(\frac{4\ln N}{6}\right)
+  =
+  N\cdot N^{2/3}
+  =
+  N^{5/3}.
+\]
+
+\begin{fact}[Markov's inequality]\label{fact:markov}
+Let $Z\ge0$ be a nonnegative random variable. For every $c>0$,
+\[
+  \Prob[Z\ge c]\le\frac{\E[Z]}{c}.
+\]
+\end{fact}
+
+By \Cref{fact:markov} with $Z=\PhiPot(t^*)$ and $c=2N^{5/3}$,
+\[
+  \Prob[\PhiPot(t^*)>2N^{5/3}]
+  \le\frac{\E[\PhiPot(t^*)]}{2N^{5/3}}
+  \le\frac{N^{5/3}}{2N^{5/3}}
+  =\frac{1}{2}.
+\]
+Therefore, with probability at least $1/2$,
+\[
+    \PhiPot(t^*)\le2N^{5/3}.
+\]
+If $N\ge8$, then $2N^{5/3}\le N^2$, since this is equivalent to $2\le N^{1/3}$, i.e.\ $N\ge8$, with equality at $N=8$. Hence,
+with probability at least $1/2$,
+\[
+  \PhiPot(t^*)\le N^2.
+\]
+Since each term $P_i(t^*)$ is at most the sum,
+\[
+  \exp\!\left(\frac{\eps}{2}U_i(t^*)\right)
+  =
+  P_i(t^*)\le N^2.
+\]
+Taking logarithms gives
+\[
+  \frac{\eps}{2}U_i(t^*)\le2\ln N,
+\]
+and therefore
+\[
+  U_i(t^*)\le\frac{4\ln N}{\eps}.
+\]
+Dividing by $t^*=4\eps^{-2}\ln N$ yields
+\[
+  \frac{U_i(t^*)}{t^*}\le\frac{4\ln N/\eps}{4\ln N/\eps^2}=\eps
+\]
+for every $i\in[N]$. Thus the stopping condition holds at time $t^*$ with probability at least $1/2$.
+
+\begin{theorem}[Skew-symmetric upper bound]\label{thm:skew}
+Let $M\in[-1,1]^{N\times N}$ be skew-symmetric, let $\eps\in(0,1]$, and assume $N\ge8$. \Cref{alg:skew} outputs an
+$\eps$-optimal strategy whenever it stops. Moreover, if the run is truncated at $t^*$ iterations, the stopping condition holds
+by time
+\[
+  t^*=4\eps^{-2}\ln N
+\]
+with probability at least $1/2$.
+\end{theorem}
+
+\begin{proof}
+Correctness after stopping is \Cref{lem:stop-correct}. The probability bound is the potential argument above: after $t^*$
+iterations, the stopping condition holds with probability at least $1/2$, and therefore the algorithm has stopped by that time
+with probability at least $1/2$.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Expected number of iterations}\label{sec:skew-expected-iterations}
+%-----------------------------------------------------------------------------
+ 
+To obtain an expected-time bound, run the algorithm in independent phases of length at most $t^*$. If the stopping condition is 
+reached, return the resulting distribution. Otherwise, discard the state of the phase and restart from scratch.
+ 
+By \Cref{thm:skew}, each phase succeeds with probability at least $1/2$, independently of the previous failed phases. Therefore, 
+the number $R$ of phases until the first success is described by a geometric random variable with success probability $1/2$. Hence
+\[
+    \E[R]\le \frac{1}{1/2}=2.
+\]
+Since each phase uses at most $t^*$ iterations, the expected number of iterations is at most
+\[
+    \E[R]\,t^*\le 2t^*=8\eps^{-2}\ln N.
+\]
+Thus the expected number of iterations is $O(\eps^{-2}\log N)$.
+ 
+\begin{corollary}\label{cor:skew-expected}
+An $\eps$-optimal strategy for a skew-symmetric $N\times N$ game is found in
+$O(\eps^{-2}\log N)$ expected iterations.
+\end{corollary}
+ 
+%-----------------------------------------------------------------------------
+\section{Parallel and sequential cost}\label{sec:skew-cost}
+%-----------------------------------------------------------------------------
+ 
+Each iteration requires four operations:
+\begin{enumerate}
+  \item sample a coordinate $k$ from $p$;
+  \item update $U\leftarrow U+Me_k$;
+  \item update and normalize the Gibbs distribution $p$;
+  \item test whether $U/t\le\eps\one_N$.
+\end{enumerate}
+ 
+Sampling from $p$ can be done by computing prefix sums and binary searching in the cumulative distribution. The update of $U$
+touches one column of $M$. The normalization of $p$ requires a reduction to compute the normalizing constant. The stopping test
+is a parallel maximum test.
+ 
+Each of these operations has total work $O(N)$ and depth $O(\log N)$, and therefore runs in $O(\log N)$ time on an
+$O(N/\log N)$-processor EREW PRAM by Brent's theorem. Combining this per-iteration cost with
+\Cref{cor:skew-expected} gives
+\[
+    O(\eps^{-2}\log^2 N)
+\]
+expected parallel time.
+ 
+Sequentially, each iteration reads one full column of $M$, and therefore inspects $O(N)$ entries. Since the expected number of
+iterations is $O(\eps^{-2}\log N)$, the expected number of inspected entries is
+\[
+  O(\eps^{-2}N\log N).
+\]
+
+
+%=============================================================================
+\chapter{Reduction to general matrix games}\label{ch:general}
+%=============================================================================
+
+In general, a two-player zero-sum matrix game is not skew-symmetric. Given an arbitrary rectangular payoff matrix, we show how
+to embed it into a larger skew-symmetric one through a block construction. In this way, we reduce the problem of approximating
+a general matrix game to the skew-symmetric case analyzed in the previous chapter.
+
+The chapter is organized as follows. \Cref{sec:block-construction} introduces the block matrix \(B\) and shows how an
+approximate solution of the auxiliary skew-symmetric game gives useful inequalities for the original game. 
+\Cref{sec:positive-normalization} shows that we can assume that all payoffs lie in \([1/2,1]\). 
+\Cref{sec:extracting-strategies} proves the main result: from an approximate strategy of the block game,
+one can obtain approximate strategies for the original matrix game by normalizing the \(x\)- and \(y\)-blocks. 
+\Cref{sec:general-algorithm} shows the full randomized algorithm, with its analysis.
+Finally, \Cref{sec:sparse-support} proves that there always exist \(\eps\)-optimal strategies with support size 
+only \(O(\eps^{-2}\log(m+n))\).
+
+%-----------------------------------------------------------------------------
+\section{The block construction}\label{sec:block-construction}
+%-----------------------------------------------------------------------------
+
+Let $A\in[-1,1]^{m\times n}$. Define the square matrix
+\begin{equation}
+  B=
+  \begin{pmatrix}
+    0 & A & -\one_m\\
+    -A\T & 0 & \one_n\\
+    \one_m\T & -\one_n\T & 0
+  \end{pmatrix}
+  \in\R^{(m+n+1)\times(m+n+1)}.
+\label{eq:blockB}
+\end{equation}
+The matrix $B$ is skew-symmetric: the block $A$ is paired with $-A\T$, the block $-\one_m$ is paired with $\one_m\T$, and the
+block $\one_n$ is paired with $-\one_n\T$.
+
+A vector $u\in\DeltaK{m+n+1}$ is written in block form as
+\[
+  u=
+  \begin{pmatrix}
+    x\\
+    y\\
+    z
+  \end{pmatrix},
+  \qquad
+  x\in\R^m,\quad y\in\R^n,\quad z\in\R.
+\]
+Here $x$ and $y$ are not yet probability distributions. They are nonnegative vectors whose total masses will be used to
+normalize them into strategies for the original game. The scalar $z$ is an auxiliary coordinate introduced by the block
+reduction.
+
+Since $B$ is skew-symmetric, the algorithm of \Cref{ch:symmetric} applies. Suppose that it returns
+\[
+  u=
+  \begin{pmatrix}
+    x\\
+    y\\
+    z
+  \end{pmatrix}
+  \in\DeltaK{m+n+1}
+\]
+satisfying
+\[
+  Bu\le\gamma\one_{m+n+1}
+\]
+for some accuracy $\gamma>0$. Expanding $Bu$ gives
+\[
+  Bu=
+  \begin{pmatrix}
+    Ay-z\one_m\\
+    -A\T x+z\one_n\\
+    \one_m\T x-\one_n\T y
+  \end{pmatrix}.
+\]
+Therefore,
+\begin{align}
+  Ay&\le (z+\gamma)\one_m, \label{eq:gen1}\\
+  A\T x&\ge (z-\gamma)\one_n, \label{eq:gen2}\\
+  \one_m\T x&\le\one_n\T y+\gamma, \label{eq:gen3}\\
+  \one_m\T x+\one_n\T y+z&=1,
+  \qquad x,y,z\ge0. \label{eq:gen4}
+\end{align}
+The first inequality resembles Bob's feasibility condition, the second resembles Alice's feasibility condition, and the last
+two relations control the normalization of the two strategy blocks.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.95]
+\draw[thick] (0,0) rectangle (7,5);
+\draw[thick] (2.5,0) -- (2.5,5);
+\draw[thick] (5.4,0) -- (5.4,5);
+\draw[thick] (0,1.1) -- (7,1.1);
+\draw[thick] (0,3.4) -- (7,3.4);
+
+\node at (1.25,4.2) {$0$};
+\node at (3.95,4.2) {$A$};
+\node at (6.2,4.2) {$-\one_m$};
+
+\node at (1.25,2.25) {$-A\T$};
+\node at (3.95,2.25) {$0$};
+\node at (6.2,2.25) {$\one_n$};
+
+\node at (1.25,0.55) {$\one_m\T$};
+\node at (3.95,0.55) {$-\one_n\T$};
+\node at (6.2,0.55) {$0$};
+
+\node[above] at (1.25,5) {$m$};
+\node[above] at (3.95,5) {$n$};
+\node[above] at (6.2,5) {$1$};
+
+\node[left] at (0,4.2) {$m$};
+\node[left] at (0,2.25) {$n$};
+\node[left] at (0,0.55) {$1$};
+\end{tikzpicture}
+\caption{The skew-symmetric block matrix used to reduce a general rectangular game to the skew-symmetric case.}
+\label{fig:blockB}
+\end{figure}
+
+%-----------------------------------------------------------------------------
+\section{Positive payoff normalization}\label{sec:positive-normalization}
+%-----------------------------------------------------------------------------
+
+The extraction proof is cleaner when all payoffs lie in $[1/2,1]$. This assumption comes without loss of generality. Given
+$A\in[-1,1]^{m\times n}$, define
+\begin{equation}
+  A'=\frac14 A+\frac34 E,
+  \qquad
+  E=\one_m\one_n\T.
+\label{eq:rescale}
+\end{equation}
+Then $A'\in[1/2,1]^{m\times n}$. The transformation is positive affine: it adds the same constant to every payoff and rescales
+all payoff differences by the positive factor $1/4$. Therefore exact optimal strategies are unchanged. Moreover, if a pair of
+strategies is $\delta$-optimal for $A'$, then the same pair is $4\delta$-optimal for $A$. Hence it is enough to solve the
+positive case with accuracy smaller by a constant factor. This changes only constants and does not affect the asymptotic
+dependence on $m,n,\eps$.
+
+%-----------------------------------------------------------------------------
+\section{Extracting strategies}\label{sec:extracting-strategies}
+%-----------------------------------------------------------------------------
+
+Assume in this section that $A\in[1/2,1]^{m\times n}$. Then every expected payoff lies in $[1/2,1]$, and hence
+\[
+  \frac12\le\vstar\le1.
+\]
+Let
+\[
+  u=
+  \begin{pmatrix}
+    x\\
+    y\\
+    z
+  \end{pmatrix}
+  \in\DeltaK{m+n+1}
+\]
+satisfy \eqref{eq:gen1}--\eqref{eq:gen4}. Define
+\[
+  \alpha=\one_m\T x,
+  \qquad
+  \beta=\one_n\T y.
+\]
+If $\alpha,\beta>0$, define the normalized strategies
+\[
+  \bx=\frac{x}{\alpha}\in\DeltaK{m},
+  \qquad
+  \by=\frac{y}{\beta}\in\DeltaK{n}.
+\]
+We want to prove that $\alpha$ and $\beta$ are bounded away from zero, so that this normalization is well-defined,
+and that the resulting strategies $\bx,\by$ are approximately optimal for the original game.
+
+\begin{proposition}[Extraction from the block game]\label{prop:extract}
+Assume $A\in[1/2,1]^{m\times n}$ and let $\vstar$ be its value. Suppose
+\[
+  u=
+  \begin{pmatrix}
+    x\\
+    y\\
+    z
+  \end{pmatrix}
+  \in\DeltaK{m+n+1}
+\]
+satisfies \eqref{eq:gen1}--\eqref{eq:gen4}. If $\gamma<1/5$, then
+\[
+  \alpha=\one_m\T x>0,
+  \qquad
+  \beta=\one_n\T y>0,
+\]
+and the normalized strategies $(\bx,\by)$ satisfy
+\begin{align}
+  \max_i(A\by)_i&\le \vstar+\frac{9\gamma}{1-3\gamma},
+  \label{eq:boberror}\\
+  \min_j(A\T\bx)_j&\ge \vstar-\frac{12\gamma}{1-5\gamma}.
+  \label{eq:aliceerror}
+\end{align}
+In particular, $(\bx,\by)$ is $O(\gamma)$-optimal.
+\end{proposition}
+
+\begin{proof}
+We proceed by explicit inequalities. Since $u\in\DeltaK{m+n+1}$, we have
+\[
+  \alpha+\beta+z=1,
+  \qquad
+  \alpha,\beta,z\ge0.
+\]
+
+\textbf{Step 1.} Compare $z$ with $\vstar\beta$.
+From \eqref{eq:gen1}, if $\beta>0$, then $\by=y/\beta$ is a Bob strategy and
+\[
+  A\by\le \frac{z+\gamma}{\beta}\one_m.
+\]
+Thus Bob can guarantee that Alice's payoff is at most $(z+\gamma)/\beta$. Since $\vstar$ is the minimum payoff Bob can
+guarantee against Alice's best response, this gives
+\[
+  \vstar\le\frac{z+\gamma}{\beta},
+\]
+or equivalently
+\begin{equation}
+  \vstar\beta\le z+\gamma.
+\label{eq:ex1}
+\end{equation}
+If $\beta=0$, the inequality is trivial.
+
+\textbf{Step 2.} Compare $z$ with $\vstar\alpha$.
+From \eqref{eq:gen2}, if $\alpha>0$, then $\bx=x/\alpha$ is an Alice strategy and
+\[
+  A\T\bx\ge \frac{z-\gamma}{\alpha}\one_n.
+\]
+Thus Alice can guarantee payoff at least $(z-\gamma)/\alpha$. This guaranteed payoff cannot exceed the value $\vstar$, and
+therefore
+\[
+  \frac{z-\gamma}{\alpha}\le\vstar.
+\]
+Equivalently,
+\begin{equation}
+  z-\gamma\le\vstar\alpha.
+\label{eq:ex2}
+\end{equation}
+If $\alpha=0$, then \eqref{eq:gen2} implies $z\le\gamma$, so \eqref{eq:ex2} still holds.
+
+\textbf{Step 3.} Lower bound $\beta$.
+From \eqref{eq:gen3},
+\[
+  \alpha\le\beta+\gamma.
+\]
+Combining \eqref{eq:ex2} with $\vstar\le1$ yields $z-\gamma\le\vstar\alpha\le\alpha$, that is,
+\begin{equation}
+  z\le\alpha+\gamma.
+\label{eq:zbound}
+\end{equation}
+Substituting $\alpha\le\beta+\gamma$ and \eqref{eq:zbound} into the identity $\alpha+\beta+z=1$,
+\[
+  1
+  =
+  \alpha+\beta+z
+  \le
+  (\beta+\gamma)+\beta+(\alpha+\gamma)
+  \le
+  (\beta+\gamma)+\beta+(\beta+2\gamma)
+  =
+  3\beta+3\gamma,
+\]
+where the last step applies $\alpha\le\beta+\gamma$ once more to the term $\alpha$ inside \eqref{eq:zbound}. Therefore
+\begin{equation}
+  \beta\ge\frac{1-3\gamma}{3}>0.
+\label{eq:betabound}
+\end{equation}
+
+\textbf{Step 4.} Lower bound $\alpha$.
+Since $\vstar\ge1/2$, \eqref{eq:ex1} gives $\tfrac12\beta\le\vstar\beta\le z+\gamma$, hence
+\[
+  \beta\le2z+2\gamma.
+\]
+Using \eqref{eq:zbound}, namely $z\le\alpha+\gamma$, we obtain
+\[
+  \beta\le2(\alpha+\gamma)+2\gamma=2\alpha+4\gamma.
+\]
+Substituting this together with \eqref{eq:zbound} into $\alpha+\beta+z=1$,
+\[
+  1
+  =
+  \alpha+\beta+z
+  \le
+  \alpha+(2\alpha+4\gamma)+(\alpha+\gamma)
+  =
+  4\alpha+5\gamma.
+\]
+Therefore
+\begin{equation}
+  \alpha\ge\frac{1-5\gamma}{4}>0.
+\label{eq:alphabound}
+\end{equation}
+
+\textbf{Step 5.} Bob's normalized strategy is almost optimal.
+From \eqref{eq:gen1},
+\[
+  \max_i(A\by)_i\le\frac{z+\gamma}{\beta}.
+\]
+Using $z\le\vstar\alpha+\gamma$ from \eqref{eq:ex2}, we get
+\[
+  \frac{z+\gamma}{\beta}
+  \le
+  \frac{\vstar\alpha+2\gamma}{\beta}
+  =
+  \vstar+\frac{\vstar(\alpha-\beta)+2\gamma}{\beta},
+\]
+where the equality adds and subtracts $\vstar\beta$ in the numerator. It remains to bound $\vstar(\alpha-\beta)$. By
+\eqref{eq:gen3} we have $\alpha-\beta\le\gamma$. We distinguish the sign of $\alpha-\beta$. If $\alpha-\beta\ge0$, then using
+$\vstar\le1$,
+\[
+  \vstar(\alpha-\beta)\le\alpha-\beta\le\gamma.
+\]
+If instead $\alpha-\beta<0$, then since $\vstar\ge0$ the product is nonpositive, so $\vstar(\alpha-\beta)\le0\le\gamma$. In
+both cases $\vstar(\alpha-\beta)\le\gamma$, hence
+\[
+  \max_i(A\by)_i
+  \le
+  \vstar+\frac{\gamma+2\gamma}{\beta}
+  =
+  \vstar+\frac{3\gamma}{\beta}.
+\]
+Using \eqref{eq:betabound}, we conclude that
+\[
+  \max_i(A\by)_i
+  \le
+  \vstar+\frac{9\gamma}{1-3\gamma}.
+\]
+
+\textbf{Step 6.} Alice's normalized strategy is almost optimal.
+From \eqref{eq:gen2},
+\[
+  \min_j(A\T\bx)_j\ge\frac{z-\gamma}{\alpha}.
+\]
+By \eqref{eq:ex1} we have $z\ge\vstar\beta-\gamma$, so $z-\gamma\ge\vstar\beta-2\gamma$; and by \eqref{eq:gen3} we have
+$\beta\ge\alpha-\gamma$. Since $\vstar\ge0$, replacing $\beta$ by the smaller quantity $\alpha-\gamma$ only decreases
+$\vstar\beta$, so
+\[
+  \frac{z-\gamma}{\alpha}
+  \ge
+  \frac{\vstar\beta-2\gamma}{\alpha}
+  \ge
+  \frac{\vstar(\alpha-\gamma)-2\gamma}{\alpha}
+  =
+  \vstar-\frac{\vstar\gamma+2\gamma}{\alpha}.
+\]
+Using $\vstar\le1$ in the numerator, $\vstar\gamma+2\gamma\le3\gamma$, hence
+\[
+  \min_j(A\T\bx)_j
+  \ge
+  \vstar-\frac{3\gamma}{\alpha}.
+\]
+Using \eqref{eq:alphabound}, we conclude that
+\[
+  \min_j(A\T\bx)_j
+  \ge
+  \vstar-\frac{12\gamma}{1-5\gamma}.
+\]
+This proves both inequalities.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Algorithm for the general case}\label{sec:general-algorithm}
+%-----------------------------------------------------------------------------
+
+To obtain an $\eps$-optimal pair for a general $A\in[-1,1]^{m\times n}$, consider the following algorithm. 
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\KwIn{Matrix game $A\in[-1,1]^{m\times n}$, accuracy $\eps>0$}
+\KwOut{Strategies $\bx\in\DeltaK{m}$ and $\by\in\DeltaK{n}$}
+
+Choose an absolute constant $c>0$ small enough for the extraction and rescaling losses\;
+Set $\gamma\leftarrow c\eps$\;
+Set $A'\leftarrow A/4+3E/4$, where $E=\one_m\one_n\T$\;
+Build the skew-symmetric matrix
+\[
+  B=
+  \begin{pmatrix}
+    0 & A' & -\one_m\\
+    -{A'}\T & 0 & \one_n\\
+    \one_m\T & -\one_n\T & 0
+  \end{pmatrix};
+\]
+Run the skew-symmetric algorithm on $B$ with accuracy $\gamma$, obtaining
+\[
+  u=
+  \begin{pmatrix}
+    x\\
+    y\\
+    z
+  \end{pmatrix}
+  \in\DeltaK{m+n+1};
+\]
+Set $\alpha\leftarrow\one_m\T x$ and $\beta\leftarrow\one_n\T y$\;
+Return $\bx\leftarrow x/\alpha$ and $\by\leftarrow y/\beta$\;
+\caption{Reduction from a general matrix game to the skew-symmetric case}
+\label{alg:general-reduction}
+\end{algorithm}
+
+By \Cref{prop:extract}, the normalized pair is $O(\gamma)$-optimal for the rescaled game $A'$. Since the affine rescaling from
+$A$ to $A'$ multiplies additive errors by only a constant factor, choosing $c$ sufficiently small makes the returned pair
+$\eps$-optimal for the original game $A$.
+
+The block matrix has size
+\[
+  N=m+n+1.
+\]
+By \Cref{cor:skew-expected}, the expected number of iterations is
+\[
+  O(\gamma^{-2}\log N)=O(\eps^{-2}\log(m+n)).
+\]
+Each iteration touches one column of $B$. In terms of the original matrix $A$, this requires inspecting $O(m+n)$ entries up to
+constant factors. Hence the expected sequential number of inspected entries is
+\[
+  O\!\left(\eps^{-2}(m+n)\log(m+n)\right).
+\]
+In parallel, each iteration costs $O(\log N)$ time on $O(N/\log N)$ processors, so the expected parallel time is
+\[
+  O\!\left(\eps^{-2}\log^2(m+n)\right).
+\]
+
+Thus, we get the following theorem.
+
+\begin{theorem}[General Grigoriadis--Khachiyan upper bound]\label{thm:general}
+For every $A\in[-1,1]^{m\times n}$ and every $\eps\in(0,1]$, there is a randomized algorithm that computes an
+$\eps$-optimal pair $(\bx,\by)\in\DeltaK{m}\times\DeltaK{n}$ in expected parallel time
+\[
+  O\!\left(\eps^{-2}\log^2(m+n)\right)
+\]
+on an $O((m+n)/\log(m+n))$-processor EREW PRAM. Sequentially, the expected number of inspected entries of $A$ is
+\[
+  O\!\left(\eps^{-2}(m+n)\log(m+n)\right).
+\]
+\end{theorem}
+
+%-----------------------------------------------------------------------------
+\section{Sparse-support consequence}\label{sec:sparse-support}
+%-----------------------------------------------------------------------------
+
+The algorithm has an additional consequence beyond its running time. Since the output of the skew-symmetric algorithm is an
+empirical distribution, it is supported only on the pure strategies sampled during the execution. Therefore, a bound on the
+number of iterations also gives a bound on the support size of the strategies produced by the algorithm.
+
+Concretely, if the skew-symmetric algorithm runs for \(T\) iterations, then the returned vector is an average of \(T\) standard
+basis vectors. Hence its support size is at most \(T\). After the reduction to the general case, the two normalized strategies
+\(\bar x\) and \(\bar y\) are obtained from two blocks of this empirical vector, so their supports are also bounded by the
+number of iterations.
+
+Since the algorithm succeeds within
+\[
+    O\!\left(\eps^{-2}\log(m+n)\right)
+\]
+iterations with constant probability, there exists at least one successful run producing \(\eps\)-optimal strategies with
+support size
+\[
+    O\!\left(\eps^{-2}\log(m+n)\right).
+\]
+This gives the following corollary.
+
+\begin{corollary}[Sparse approximate strategies]\label{cor:sparse-support}
+Every finite two-player zero-sum matrix game admits \(\eps\)-optimal strategies \(\bar x\in\DeltaK{m}\) and
+\(\bar y\in\DeltaK{n}\) whose supports have size
+\[
+    O\!\left(\eps^{-2}\log(m+n)\right),
+\]
+up to absolute constant factors.
+\end{corollary}
+
+Thus approximate optimal play can be represented using only logarithmically many pure strategies, for fixed \(\eps\).
+
+
+
+
+
+%=============================================================================
+\chapter{The deterministic lower bound}\label{ch:det-lower}
+%=============================================================================
+
+The randomized algorithm of the previous chapters achieves sublinear entry-query complexity by using randomization. 
+We show that randomization is essential: a deterministic approximation algorithm cannot obtain the same saving. The proof 
+is an information-theoretic adversary argument. 
+
+The chapter is organized as follows. \Cref{sec:det-lower-statement} states the lower bound. 
+\Cref{sec:det-lower-adversary} defines the adversary, which answers queries while keeping two different completions of the
+matrix possible. \Cref{sec:det-lower-proof} shows that these completions can have values at least \(0\) and exactly \(-1\),
+respectively. 
+
+%-----------------------------------------------------------------------------
+\section{Statement of the lower bound}\label{sec:det-lower-statement}
+%-----------------------------------------------------------------------------
+
+We write \(v(A)\) for the value of the matrix game with payoff matrix \(A\).
+
+\begin{theorem}[Deterministic lower bound]\label{thm:det-lower}
+Let $r:=\left\lfloor\frac m2\right\rfloor .$
+Any deterministic entry-query algorithm that, for every matrix $A\in\{-1,+1\}^{m\times n}$, outputs an estimate 
+\(\widehat v\) satisfying
+\[
+    |\widehat v-v(A)|<\frac12
+\]
+must inspect more than \(rn\) entries of \(A\) in the worst case. In particular, it must inspect \(\Omega(mn)\) entries.
+\end{theorem}
+
+Thus even approximating the scalar value of the game is hard for deterministic algorithms in the entry-query model. Before
+reading a linear fraction of the matrix, a deterministic algorithm may still be unable to distinguish two payoff matrices with
+substantially different values.
+
+%-----------------------------------------------------------------------------
+\section{Adversarial construction}\label{sec:det-lower-adversary}
+%-----------------------------------------------------------------------------
+
+Fix a deterministic algorithm \(\mathcal D\) that adaptively queries entries of an unknown matrix
+\(A\in\{-1,+1\}^{m\times n}\). We define an adversary that answers the queries of \(\mathcal D\) without committing to a full
+matrix.
+
+The adversary maintains, for each column, the number of answers with $-1$ already returned in that column. When \(\mathcal D\)
+queries entry \((i,j)\), the adversary answers
+\[
+    A_{ij}=-1
+\]
+unless column \(j\) already contains \(r\) negative answers. Once column \(j\) already contains \(r\) negative answers, all later
+queries in that column are answered with
+\[
+    A_{ij}=+1.
+\]
+Thus, in each column, the first \(r\) queried entries are answered with \(-1\), and all later queried entries are answered with
+\(+1\).
+
+The point of this rule is to preserve two possible completions. One completion will have value at least \(0\). Another completion
+will contain a column consisting entirely of \(-1\)'s, and will therefore have value exactly \(-1\).
+
+%-----------------------------------------------------------------------------
+\section{Proof of the lower bound}\label{sec:det-lower-proof}
+%-----------------------------------------------------------------------------
+
+\begin{proof}
+Suppose, for contradiction, that \(\mathcal D\) stops after inspecting at most \(rn\) entries. Let \(P\) be the partial matrix
+determined by the answers of the adversary. We construct two full matrices,
+\[
+    A^{\prime}
+    \qquad\text{and}\qquad
+    A^{\prime\prime},
+\]
+both consistent with \(P\), but with values separated by at least one.
+
+\medskip\noindent\emph{Construction of \(A^{\prime}\).}
+In every column, complete the unqueried entries so that the column contains exactly \(r\) entries equal to \(-1\) and
+\(m-r\) entries equal to \(+1\). This is possible because, by construction, no column has received more than \(r\) negative
+answers from the adversary. The resulting matrix is denoted by \(A^{\prime}\).
+
+We claim that
+\[
+    v(A^{\prime})\ge0.
+\]
+Let Alice play the uniform row strategy \(x=\one_m/m\). For every column \(j\), the payoff against that column is the average of
+column \(j\):
+\[
+    \left((A^{\prime})\T x\right)_j
+    =
+    \frac1m\sum_{i=1}^m A^{\prime}_{ij}
+    =
+    \frac{(m-r)-r}{m}
+    =
+    \frac{m-2r}{m}
+    \ge0,
+\]
+because \(r=\lfloor m/2\rfloor\). Hence \(x\) guarantees payoff at least \(0\) against every column, and therefore
+\[
+    v(A^{\prime})
+    =
+    \max_{x\in\DeltaK{m}}\min_j\left((A^{\prime})\T x\right)_j
+    \ge0.
+\]
+
+\medskip\noindent\emph{Construction of \(A^{\prime\prime}\).}
+Define \(A^{\prime\prime}\) by keeping all queried entries equal to their adversarial answers and setting every unqueried entry
+to \(-1\). Since \(\mathcal D\) has queried at most \(rn\) entries in total, there exists a column \(j^\star\) with at most
+\(r\) queried entries. Otherwise, every column would contain at least \(r+1\) queried entries, and the total number of queries
+would exceed \(rn\).
+
+By the adversarial rule, all queried entries in column \(j^\star\) were answered with \(-1\). Since all unqueried entries are
+also set to \(-1\), column \(j^\star\) is entirely equal to \(-1\).
+
+Bob can play the pure column strategy \(y=e_{j^\star}\). This forces payoff \(-1\), independently of Alice's strategy. Hence
+\[
+    v(A^{\prime\prime})\le -1.
+\]
+Since all entries of \(A^{\prime\prime}\) are at least \(-1\), the value cannot be smaller than \(-1\). Therefore
+\[
+    v(A^{\prime\prime})=-1.
+\]
+
+\medskip\noindent\emph{Indistinguishability.}
+The matrices \(A^{\prime}\) and \(A^{\prime\prime}\) agree with all answers seen by \(\mathcal D\). Since \(\mathcal D\) is
+deterministic, its next query is completely determined by the previous answers. Therefore, on both \(A^{\prime}\) and
+\(A^{\prime\prime}\), it follows the same query sequence and outputs the same estimate \(\widehat v\).
+
+However,
+\[
+    v(A^{\prime})\ge0,
+    \qquad
+    v(A^{\prime\prime})=-1.
+\]
+Thus the two values are separated by at least one. No single number \(\widehat v\) can be within distance strictly smaller than
+\(1/2\) of both. Indeed, if
+\[
+    |v(A^{\prime})-\widehat v|<\frac12,
+    \qquad
+    |\widehat v-v(A^{\prime\prime})|<\frac12,
+\]
+then the triangle inequality would give
+\[
+    v(A^{\prime})-v(A^{\prime\prime})
+    \le
+    |v(A^{\prime})-\widehat v|
+    +
+    |\widehat v-v(A^{\prime\prime})|
+    <
+    1,
+\]
+contradicting \(v(A^{\prime})-v(A^{\prime\prime})\ge1\).
+
+Therefore any deterministic algorithm that guarantees additive error strictly smaller than \(1/2\) must inspect more than
+\[
+    rn=\left\lfloor\frac m2\right\rfloor n
+\]
+entries in the worst case. In particular, it must inspect \(\Omega(mn)\) entries.
+\end{proof}
+
+
+
+
+%=============================================================================
+\chapter{The quantum algorithm}\label{ch:quantum}
+%=============================================================================
+
+In the previous chapter, we saw that the classical algorithm obtains sublinear query complexity by combining a
+multiplicative-weights dynamics with repeated sampling from Gibbs distributions. The quantum algorithm of van Apeldoorn and
+Gily\'en keeps the same outer structure, but implements the Gibbs sampling step more efficiently.
+
+The chapter is organized as follows. \Cref{sec:bottleneck} shows the classical bottleneck, namely Gibbs sampling over large
+score vectors. \Cref{sec:approx-gibbs} defines approximate Gibbs sampling, and \Cref{sec:tree} introduces the QCRAM tree data
+structure. \Cref{sec:fixed-mw} presents the fixed-iteration multiplicative-weights algorithm and proves its correctness.
+\Cref{sec:robustness} shows that sufficiently accurate approximate sampling preserves the guarantee. \Cref{sec:dense-sampler}
+and \Cref{sec:sparse-sampler} describe the dense and sparse quantum Gibbs samplers. \Cref{sec:quantum-mw} inserts these samplers
+into the multiplicative-weights algorithm, while \Cref{sec:dense-complexity,sec:sparse-complexity} derive the corresponding
+query complexities. Finally, \Cref{sec:quantum-upper} states the full quantum upper bound, and \Cref{sec:value-estimation}
+explains how to estimate the value of the game.
+
+%-----------------------------------------------------------------------------
+\section{The computational bottleneck}\label{sec:bottleneck}
+%-----------------------------------------------------------------------------
+
+The classical algorithm samples actions from Gibbs distributions. In the skew-symmetric case, the distribution has the form
+\[
+    p_i\propto \exp(\eta U_i),
+\]
+where \(U\) is the current cumulative payoff vector. In the general matrix game, the linear-programming formulation uses two
+score vectors: one for Alice's rows and one for Bob's columns. Alice samples rows from a Gibbs distribution over the row scores,
+while Bob samples columns from a Gibbs distribution over the column scores.
+
+Classically, sampling from such a distribution requires access to the whole weight vector. If the distribution is over \(d\)
+coordinates, this costs \(\Theta(d)\) time in the dense entry-query model. Therefore, for a general \(m\times n\) game, one
+iteration costs \(\Theta(m+n)\), and the total classical query complexity is
+\(\Ot\!\left(\eps^{-2}(m+n)\right)\).
+
+In the quantum algorithm, the Gibbs weights are not computed explicitly. Instead, the algorithm uses quantum query access to the
+payoff matrix and QCRAM access to the current data structure to approximately sample from the required Gibbs distribution. 
+The quantum improvement comes from replacing the classical linear-time Gibbs sampling step with a faster quantum
+implementation.
+
+%-----------------------------------------------------------------------------
+\section{Approximate Gibbs sampling}\label{sec:approx-gibbs}
+%-----------------------------------------------------------------------------
+
+The quantum implementation only produces approximate samples. We measure the approximation error with total variation distance,
+defined as
+\[
+    \TV(p,q)=\frac12\norm{p-q}_1.
+\]
+
+\begin{definition}[Approximate Gibbs sampler]\label{def:q-gibbs-sampler}
+Let \(u\in\R^d\) be a score vector, let \(\eta>0\), and let \(G_\eta(u)\) denote the corresponding Gibbs distribution
+(\Cref{def:gibbs}). A \emph{\(\delta\)-approximate Gibbs sampler} is an algorithm that outputs an index \(i\in[d]\) according
+to a distribution \(\widetilde p\) satisfying
+\[
+    \TV\!\left(\widetilde p,\,G_\eta(u)\right)\le\delta,
+\]
+equivalently,
+\[
+    \norm{\widetilde p-G_\eta(u)}_1\le 2\delta.
+\]
+\end{definition}
+
+A second useful operation is shifting by the maximum score. If \(u_{\max}=\max_j u_j\), then \(G(u-u_{\max}\one)=G(u)\) by
+shift-invariance of the Gibbs distribution. After this shift, all exponents are nonpositive, and the largest weight is equal to
+one.
+
+%-----------------------------------------------------------------------------
+\section{Tree data structure in QCRAM}\label{sec:tree}
+%-----------------------------------------------------------------------------
+
+Both quantum samplers of the present chapter rely on a tree representation of a nonnegative vector, stored in 
+classical-write / quantum-read memory (QCRAM). 
+
+\begin{lemma}[]\label{lem:tree}
+Let \(w\in\R^r_{\ge0}\) be obtained through updates of the form \(w\leftarrow w+\eta e_i\), and suppose that at any point at most
+\(t\) coordinates are nonzero. There is a data structure, maintained in QCRAM, supporting:
+\begin{enumerate}
+    \item \emph{Update}: adding \(\eta\) to a coordinate in \(O(\log r)\) time;
+    \item \emph{Query}: returning a coordinate \(w_i\) (a leaf) or the total mass \(\norm{w}_1\) (the root) in \(O(1)\) time;
+    \item \emph{Classical sampling}: drawing \(i\) with probability \(w_i/\norm{w}_1\) in \(O(\log r)\) time;
+    \item \emph{Coherent preparation}: implementing, in \(\Ot(1)\) gates, the unitary
+    \[
+        \ket 0\ket{\bar 0}
+        \longmapsto
+        \ket 0\sum_{i\in[r]}\sqrt{\frac{w_i}{\beta}}\,\ket i
+        +
+        \ket 1\ket{\mathrm{garbage}},
+        \qquad
+        \beta\ge\norm{w}_1,
+    \]
+    where the \(\ket 1\) branch carries the missing mass \(1-\norm{w}_1/\beta\ge0\).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Store a binary tree over the index set \([r]\). Each leaf stores one coordinate value, and each internal node stores the sum of
+the values in its subtree. An update changes one leaf and then corrects every node on the path from that leaf to the root,
+giving \(O(\log r)\) update time. A coordinate query reads the corresponding leaf, and \(\norm{w}_1\) is read directly from the
+root; both take \(O(1)\) time.
+
+Classical sampling is obtained by walking down the tree. At an internal node whose left and right subtrees have sums \(L\) and
+\(R\), move to the left child with probability $\frac{L}{L+R}$ and to the right child with probability $\frac{R}{L+R}$.
+Iterating from the root to a leaf, the probability of reaching leaf \(i\) is exactly \(w_i/\norm{w}_1\).
+
+For coherent preparation, the same traversal is performed reversibly using QCRAM reads. At each internal node with left and
+right subtree sums \(L\) and \(R\), apply the controlled rotation
+\[
+    \ket 0
+    \longmapsto
+    \sqrt{\frac{L}{L+R}}\,\ket 0
+    +
+    \sqrt{\frac{R}{L+R}}\,\ket 1.
+\]
+The product of these rotations places amplitude \(\sqrt{w_i/\norm{w}_1}\) on leaf \(i\). If \(\beta>\norm{w}_1\), one additional
+controlled rotation rescales the successful branch from \(\sqrt{w_i/\norm{w}_1}\) to \(\sqrt{w_i/\beta}\) and sends the deficit
+to the flagged garbage branch. Since the tree has logarithmic depth and only \(O(t)\) active nodes are ever needed, the
+operation has polylogarithmic overhead, hidden in \(\Ot(1)\). 
+\end{proof}
+
+This coherent state preparation is the tree-based construction of Grover and Rudolph~\cite{GR02} and Kerenidis and 
+Prakash~\cite{KP17}. Both quantum samplers below use property~(4) as their initial state-preparation primitive. 
+Throughout this chapter, tree operations count as gates, not as oracle queries to the payoff matrix.
+
+%-----------------------------------------------------------------------------
+\section{Fixed-iteration multiplicative weights}\label{sec:fixed-mw}
+%-----------------------------------------------------------------------------
+
+Van Apeldoorn and Gily\'en~\cite{vAG19} use a version of the classical algorithm of Grigoriadis and
+Khachiyan~\cite{GK95}, with a fixed number of iterations. This differs from the stopping version presented in the previous
+chapter. Here the step size is the constant \(\eta=\eps/4\), the number of iterations is fixed in advance, and the algorithm 
+returns the empirical distributions after that many rounds.
+
+Let \(A\in[-1,1]^{m\times n}\). The algorithm maintains two nonnegative cumulative vectors:
+\[
+    X(t)\in\R^m,
+    \qquad
+    Y(t)\in\R^n.
+\]
+The normalized vectors
+\[
+    \bar x(t)=\frac{X(t)}{\norm{X(t)}_1},
+    \qquad
+    \bar y(t)=\frac{Y(t)}{\norm{Y(t)}_1}
+\]
+are the candidate strategies. The score vectors are
+\[
+    U(t)=AY(t)\in\R^m,
+    \qquad
+    V(t)=-A\T X(t)\in\R^n.
+\]
+Alice samples rows according to the Gibbs distribution of \(U(t)\); Bob samples columns according to the Gibbs distribution of
+\(V(t)\). Since \(V_j(t)\) is the negative cumulative payoff of column \(j\) for Alice, a large value of \(V_j(t)\) corresponds
+to a column that gives Alice a small cumulative payoff. 
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\KwIn{Payoff matrix \(A\in[-1,1]^{m\times n}\), accuracy \(\eps\in(0,1]\), failure probability \(\rho\in(0,1)\)}
+\KwOut{An \(\eps\)-optimal pair \((\bar x,\bar y)\in\DeltaK{m}\times\DeltaK{n}\)}
+
+Set \(\eta\leftarrow\eps/4\)\;
+Set \(T\leftarrow\left\lceil 16\eps^{-2}\ln(mn/\rho)\right\rceil\)\;
+Set \(X\leftarrow0\in\R^m\) and \(Y\leftarrow0\in\R^n\)\;
+
+\For{\(t=0,\dots,T-1\)}{
+  Set \(U\leftarrow AY\) and \(V\leftarrow -A\T X\)\;
+  Sample a row \(i_t\in[m]\) from \(p_i\propto \exp(U_i)\)\;
+  Sample a column \(j_t\in[n]\) from \(q_j\propto \exp(V_j)\)\;
+  Update \(X\leftarrow X+\eta e_{i_t}\)\;
+  Update \(Y\leftarrow Y+\eta e_{j_t}\)\;
+}
+\Return{\(\bar x\leftarrow X/\norm X_1\), \(\bar y\leftarrow Y/\norm Y_1\)}\;
+\caption{Fixed-iteration multiplicative weights for matrix games}
+\label{alg:mw-fixed}
+\end{algorithm}
+
+We show that fixing the number of iterations does not affect correctness. The result can also be read as an independent proof of
+the classical result of Grigoriadis and Khachiyan~\cite{GK95}, obtained directly for non-symmetric games rather than through
+a reduction to the skew-symmetric case.
+
+\begin{theorem}[Fixed-iteration guarantee]\label{thm:fixed-mw}
+Assume that \Cref{alg:mw-fixed} uses exact Gibbs sampling. With probability at least \(1-\rho\), the returned pair
+\((\bar x,\bar y)\) satisfies
+\[
+    \max_i(A\bar y)_i-\min_j(A\T\bar x)_j\le\eps.
+\]
+In particular, by the gap certificate, \((\bar x,\bar y)\) is an \(\eps\)-optimal pair.
+\end{theorem}
+
+\begin{proof}
+At time \(t\), define \(U(t)=AY(t)\) and \(V(t)=-A\T X(t)\), and set
+\[
+    R_i(t)=\exp(U_i(t)),
+    \qquad
+    S_j(t)=\exp(V_j(t)).
+\]
+The sampling distributions are
+\[
+    p_i(t)=\frac{R_i(t)}{\sum_{r=1}^m R_r(t)},
+    \qquad
+    q_j(t)=\frac{S_j(t)}{\sum_{\ell=1}^n S_\ell(t)}.
+\]
+
+Consider the potential
+\[
+    \Phi(t)
+    =
+    \left(\sum_{i=1}^m R_i(t)\right)
+    \left(\sum_{j=1}^n S_j(t)\right)
+    =
+    \sum_{i=1}^m\sum_{j=1}^n
+    \exp\!\left(U_i(t)+V_j(t)\right).
+\]
+Initially \(U(0)=0\) and \(V(0)=0\), so \(\Phi(0)=mn\).
+
+Suppose that, in round \(t\), Alice samples row \(a\) and Bob samples column \(b\). Then
+\[
+    X(t+1)=X(t)+\eta e_a,
+    \qquad
+    Y(t+1)=Y(t)+\eta e_b,
+\]
+and consequently
+\[
+    U_i(t+1)=U_i(t)+\eta A_{ib},
+    \qquad
+    V_j(t+1)=V_j(t)-\eta A_{aj}.
+\]
+For fixed \(a,b\),
+\begin{align*}
+    \Phi(t+1)
+    &=
+    \left(\sum_i R_i(t)e^{\eta A_{ib}}\right)
+    \left(\sum_j S_j(t)e^{-\eta A_{aj}}\right)\\
+    &=
+    \Phi(t)
+    \left(\sum_i p_i(t)e^{\eta A_{ib}}\right)
+    \left(\sum_j q_j(t)e^{-\eta A_{aj}}\right).
+\end{align*}
+As in the skew-symmetric case, we take conditional expectation over the independent samples \(a\sim p(t)\) and \(b\sim q(t)\).
+Expanding the product of sums into one quadruple sum over the independent pairs \((i,b)\) and \((a,j)\), we get
+\[
+    \E[\Phi(t+1)\mid\mathcal F_t]
+    =
+    \Phi(t)
+    \sum_{a,b,i,j}
+    p_a(t)q_b(t)p_i(t)q_j(t)
+    \exp\!\left(\eta(A_{ib}-A_{aj})\right).
+\]
+
+Since \(A_{ib},A_{aj}\in[-1,1]\) and \(\eta\le1/4\), the exponent \(\eta(A_{ib}-A_{aj})\) lies in \([-1,1]\).
+
+\begin{fact}[Exponential upper bound]\label{fact:mw-exp}
+For every \(x\in[-1,1]\),
+\[
+    e^x\le 1+x+\frac34x^2.
+\]
+\end{fact}
+
+Applying \Cref{fact:mw-exp},
+\[
+    e^{\eta(A_{ib}-A_{aj})}
+    \le
+    1+\eta(A_{ib}-A_{aj})+\frac34\eta^2(A_{ib}-A_{aj})^2,
+\]
+and since \((A_{ib}-A_{aj})^2\le4\),
+\[
+    e^{\eta(A_{ib}-A_{aj})}
+    \le
+    1+\eta(A_{ib}-A_{aj})+3\eta^2.
+\]
+
+Substituting this bound into the conditional expectation splits it into three groups of terms.
+
+\emph{Constant term.} Factoring the four sums,
+\[
+    \sum_{a,b,i,j}p_aq_bp_iq_j\cdot 1
+    =
+    \Big(\sum_a p_a\Big)\Big(\sum_b q_b\Big)\Big(\sum_i p_i\Big)\Big(\sum_j q_j\Big)
+    =1,
+\]
+because each of the four marginals is a probability distribution.
+
+\emph{Linear term.} We treat its two halves separately. In the first, \(A_{ib}\) depends only on \(i\) and \(b\); summing out the
+free indices \(a\) and \(j\) using \(\sum_a p_a=1\) and \(\sum_j q_j=1\) leaves
+\[
+    \sum_{a,b,i,j}p_aq_bp_iq_j A_{ib}
+    =
+    \sum_{i,b}p_iq_b A_{ib}.
+\]
+Symmetrically, in the second, \(A_{aj}\) depends only on \(a\) and \(j\); summing out \(i\) and \(b\) leaves
+\[
+    \sum_{a,b,i,j}p_aq_bp_iq_j A_{aj}
+    =
+    \sum_{a,j}p_aq_j A_{aj}.
+\]
+Renaming the dummy indices \(a\to i\) and \(j\to b\) in the second sum turns it into \(\sum_{i,b}p_iq_b A_{ib}\), identical to
+the first. Their difference, namely the linear term \(\eta\sum p_aq_bp_iq_j(A_{ib}-A_{aj})\), therefore vanishes.
+
+\emph{Quadratic term.} It contributes \(3\eta^2\sum p_aq_bp_iq_j=3\eta^2\). Hence
+\[
+    \E[\Phi(t+1)\mid\mathcal F_t]
+    \le
+    \Phi(t)(1+3\eta^2).
+\]
+Taking total expectation and unrolling,
+\[
+    \E[\Phi(T)]
+    \le
+    mn(1+3\eta^2)^T
+    \le
+    mn\exp(3\eta^2T).
+\]
+By Markov's inequality, with probability at least \(1-\rho\),
+\[
+    \Phi(T)
+    \le
+    \frac{mn}{\rho}\exp(3\eta^2T).
+\]
+
+Since \(\Phi(T)\) is a sum of positive terms, each term is at most \(\Phi(T)\). Therefore, for every row \(i\) and column \(j\),
+\[
+    \exp\!\left((AY(T))_i-(A\T X(T))_j\right)
+    \le
+    \frac{mn}{\rho}\exp(3\eta^2T),
+\]
+and taking logarithms,
+\[
+    (AY(T))_i-(A\T X(T))_j
+    \le
+    \ln(mn/\rho)+3\eta^2T.
+\]
+Since \(\norm{X(T)}_1=\norm{Y(T)}_1=T\eta\), dividing by \(T\eta\) gives
+\[
+    (A\bar y)_i-(A\T\bar x)_j
+    \le
+    \frac{\ln(mn/\rho)+3\eta^2T}{T\eta}
+    =
+    \frac{4\ln(mn/\rho)}{T\eps}+\frac{3\eps}{4},
+\]
+using \(\eta=\eps/4\). Since \(T\ge16\eps^{-2}\ln(mn/\rho)\), the first term is at most \(\eps/4\), so the right-hand side is at
+most \(\eps\) for every \(i,j\). Taking the maximum over \(i\) and the minimum over \(j\), and applying the gap certificate,
+completes the proof.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Robustness to approximate sampling}\label{sec:robustness}
+%-----------------------------------------------------------------------------
+
+The quantum algorithm does not sample exactly from the Gibbs distributions. Each sampler relies on approximate subroutines:
+amplitude estimation of the scores, approximate quantum maximum finding, and a polynomial approximation of the exponential by
+QSVT. Each approximation contributes a controlled error, so the resulting sampler is only guaranteed to be within total
+variation distance \(\delta\) of the true Gibbs distribution. The following argument shows that sufficiently accurate approximate
+sampling is enough.
+
+\begin{lemma}[Accumulated sampling error]\label{lem:sampling-robustness}
+Suppose that an ideal \(T\)-round algorithm uses two exact samples per round, and that an approximate implementation replaces
+each sample by a distribution within total variation distance at most \(\delta\) of the ideal conditional distribution. Then the
+distribution of the full transcript changes by total variation distance at most \(2T\delta\).
+\end{lemma}
+
+\begin{proof}
+Order the \(2T\) sampling operations in time, and denote by \(Z=(Z_1,\dots,Z_{2T})\) the resulting transcript of sampled
+indices. For \(k=0,\dots,2T\) define the hybrid algorithm \(H_k\), in which the first \(k\) samples are drawn from the
+approximate conditionals and the remaining \(2T-k\) from the exact ones; thus \(H_0\) is the fully exact algorithm and \(H_{2T}\)
+is the fully approximate one. We bound \(\TV(H_0,H_{2T})\) by summing the one-step differences \(\TV(H_k,H_{k+1})\).
+We also write \(H_k\) for the distribution over full transcripts induced by this hybrid algorithm.
+
+Fix \(k\) and compare \(H_k\) with \(H_{k+1}\). The two hybrids use identical samplers at every step except the \((k+1)\)-th, so
+we may couple them to share the same randomness through step \(k\). In particular, they produce the same prefix
+\(z_{<k+1}:=(z_1,\dots,z_k)\). Each sampler targets a Gibbs distribution whose score vector is a deterministic function of the
+earlier samples. For example, the row draw at round \(t\) targets \(G(AY(t))\), and \(Y(t)\) depends only on the previously
+sampled columns. Therefore, the \((k+1)\)-sampler does not target a fixed law, but a conditional law, determined
+only after the prefix is fixed. Write
+\[
+    \mu(\cdot\mid z_{<k+1})
+    \quad\text{and}\quad
+    \widetilde\mu(\cdot\mid z_{<k+1})
+\]
+for the exact and approximate laws of \(Z_{k+1}\) given the prefix. By the approximate-sampler guarantee
+(\Cref{def:q-gibbs-sampler}), which holds uniformly over the input score vector and hence over every prefix,
+\[
+    \TV\!\big(\widetilde\mu(\cdot\mid z_{<k+1}),\,\mu(\cdot\mid z_{<k+1})\big)\le\delta.
+\]
+
+Now condition on the prefix \(z_{<k+1}\). Steps \(k+2,\dots,2T\) use the same exact samplers in both \(H_k\) and \(H_{k+1}\), so
+they form one fixed randomized map \(\Lambda\) that extends the current partial transcript \((z_{<k+1},Z_{k+1})\) to a full transcript.
+The two hybrids feed this common \(\Lambda\) the same prefix and differ only in the law of the single index \(Z_{k+1}\):
+\(H_{k+1}\) supplies \(\widetilde\mu\), while \(H_k\) supplies \(\mu\). 
+
+\begin{fact}[Data-processing inequality for total variation]\label{fact:dpi}
+Let \(P\) and \(Q\) be distributions on a common space, and let \(\Lambda\) be a randomized map (Markov kernel). Then
+\[
+    \TV(\Lambda P,\,\Lambda Q)\le\TV(P,Q).
+\]
+\end{fact}
+
+Applying the data-processing inequality (\Cref{fact:dpi}) with the channel \(\Lambda\),
+\[
+    \TV\!\big(H_{k+1},H_k\mid z_{<k+1}\big)
+    =
+    \TV\!\big(\Lambda\widetilde\mu,\,\Lambda\mu\big)
+    \le
+    \TV(\widetilde\mu,\mu)
+    \le
+    \delta.
+\]
+This bound holds for every prefix, so averaging over the shared distribution of \(z_{<k+1}\) preserves it:
+\[
+    \TV(H_k,H_{k+1})\le\delta.
+\]
+
+Finally, by the triangle inequality for total variation distance,
+\[
+    \TV(H_0,H_{2T})
+    \le
+    \sum_{k=0}^{2T-1}\TV(H_k,H_{k+1})
+    \le
+    2T\delta.\qedhere
+\]
+\end{proof}
+
+Thus, if the exact algorithm succeeds with probability at least \(1-\rho\), the approximate algorithm succeeds with probability
+at least \(1-\rho-2T\delta\), because success is a function of the transcript and can lose at most the transcript's total
+variation distance. Taking
+\[
+    \delta\le\frac{\rho}{4T}
+\]
+makes the loss at most \(\rho/2\), which is absorbed by replacing \(\rho\) with a constant multiple of \(\rho\) in the iteration
+count. The cost of achieving such \(\delta\) enters the samplers only through \(\log(1/\delta)=\Ot(1)\) and is hidden in
+\(\Ot(\cdot)\).
+
+%-----------------------------------------------------------------------------
+\section{Dense quantum Gibbs sampler}\label{sec:dense-sampler}
+%-----------------------------------------------------------------------------
+
+We now describe the dense sampler. It combines several standard quantum primitives: coherent state preparation from the tree of
+\Cref{lem:tree} (Grover and Rudolph~\cite{GR02}, Kerenidis and Prakash~\cite{KP17}); block-encodings and polynomial eigenvalue
+transformation, or QSVT, of Gily\'en et al.~\cite{GSLW19}; amplitude estimation~\cite{BHMT02}; generalized quantum maximum
+finding (D\"urr and H\o yer~\cite{DH96}, van Apeldoorn et al.~\cite{vAGGdW17}); and amplitude
+amplification~\cite{BHMT02}.
+
+\begin{lemma}[Dense quantum Gibbs sampler]\label{lem:dense-gibbs}
+Let \(C\in[-1,1]^{r\times d}\), let \(w\in\R^r_{\ge0}\) be stored in the tree of \Cref{lem:tree}, and suppose that
+\(\norm w_1\le\beta\) for some \(\beta\ge1\). Given quantum entry-query access to \(C\), there is a quantum algorithm that
+outputs an index \(j\in[d]\) drawn from a distribution \(\widetilde p\) with
+\[
+    \TV\!\left(\widetilde p,\,G(C\T w)\right)\le\delta,
+\]
+using \(\Ot(\beta\sqrt d)\) quantum queries to \(C\) and \(\Ot(\beta\sqrt d)\) additional gates.
+\end{lemma}
+
+\begin{proof}
+Write \(u_j=(C\T w)_j=\sum_i w_iC_{ij}\). Since \(C_{ij}\in[-1,1]\), we have \(|u_j|\le\norm w_1\le\beta\). The proof has three
+steps.
+
+\emph{Step 1: block-encoding the score vector.}
+By \Cref{lem:tree} we coherently prepare amplitudes proportional to \(\sqrt{w_i/\beta}\). Combining this state preparation with
+one quantum query to \(C\), the standard inner-product block-encoding construction produces a diagonal matrix whose entry on
+coordinate \(j\) is
+\[
+    \frac{1}{\beta}\sum_i w_iC_{ij}
+    =
+    \frac{u_j}{\beta}.
+\]
+This gives, with polylogarithmic overhead, a block-encoding of \(D=\diag(C\T w/\beta)\).
+
+\emph{Step 2: estimating the maximum.}
+Amplitude estimation on the block-encoding of \(D\) estimates a single normalized score \(u_j/\beta\) to additive error
+\(O(1/\beta)\), and therefore estimates \(u_j\) itself to additive error \(O(1)\), at cost \(\Ot(\beta)\). Running quantum
+maximum finding over the \(d\) coordinates, with each evaluation costing \(\Ot(\beta)\), returns with high probability an
+estimate
+\[
+    \widetilde u_{\max}\in[u_{\max},\,u_{\max}+1],
+    \qquad u_{\max}=\max_j u_j,
+\]
+using \(\Ot(\sqrt d)\) evaluations, i.e.\ \(\Ot(\beta\sqrt d)\) queries and gates in total.
+
+\emph{Step 3: coherent rejection sampling.}
+By shift-invariance, \(G(u) = G(u - \tilde u_{\max}\mathbf 1)\). Since \(\tilde u_{\max}\ge u_{\max}\ge u_j\) for
+every \(j\), the shifted scores satisfy \(u_j-\tilde u_{\max}\le0\); combined with \(|u_j|\le\beta\) and
+\(\tilde u_{\max}\le\beta+1\), this gives \(u_j-\tilde u_{\max}\in[-2\beta-1,0]\). To keep the spectrum inside
+the domain of Fact~\ref{fact:poly-exp}, define \(M=\operatorname{diag}\!\big((u-\tilde u_{\max}\mathbf1)/(3\beta)\big)\),
+whose diagonal entries lie in \([-1,0]\) for \(\beta\ge1\) (the lower end \((-2\beta-1)/(3\beta)\ge-1\)).
+Applying the polynomial approximation of the exponential by QSVT to this block-encoding, we implement a transformation whose 
+successful branch carries amplitude proportional to
+\[
+    \exp\!\left(\frac{u_j-\widetilde u_{\max}}{2}\right),
+\]
+up to an error controlled by the internal precision parameter. Starting from the uniform superposition
+\(\tfrac1{\sqrt d}\sum_{j=1}^d\ket j\), the successful branch has amplitude \(\tfrac1{\sqrt d}\exp\!\big((u_j-\widetilde
+u_{\max})/2\big)\). Conditioned on success, measuring the coordinate register returns \(j\) with probability proportional to
+\[
+    \exp(u_j-\widetilde u_{\max})\propto\exp(u_j),
+\]
+which is exactly the Gibbs distribution \(G(u)\). The amplitude is the square root of the target probability, so squaring it
+recovers the Gibbs weight.
+
+It remains to estimate the acceptance probability. A single coherent trial succeeds with probability
+\[
+    P_{\mathrm{succ}}
+    =
+    \frac1d\sum_{j=1}^d \exp(u_j-\widetilde u_{\max}).
+\]
+To lower-bound it, keep only the term corresponding to a coordinate \(j^\star\) obtaining the maximum, \(u_{j^\star}=u_{\max}\).
+That single term equals \(\tfrac1d\exp(u_{\max}-\widetilde u_{\max})\). Because the maximum-finding step guarantees
+\(\widetilde u_{\max}\in[u_{\max},u_{\max}+1]\), the exponent satisfies \(u_{\max}-\widetilde u_{\max}\in[-1,0]\), hence
+\(\exp(u_{\max}-\widetilde u_{\max})\ge e^{-1}\). As all other terms are nonnegative,
+\[
+    P_{\mathrm{succ}}
+    \ge
+    \frac1d\exp(u_{\max}-\widetilde u_{\max})
+    \ge
+    \frac{1}{ed}
+    =
+    \Omega(1/d).
+\]
+The shift by an estimate of the true maximum ensures that at least one coordinate keeps acceptance weight at least \(e^{-1}\).
+Therefore the acceptance probability is bounded below by \(\Omega(1/d)\). Amplitude amplification therefore boosts
+success to a constant using \(\Theta(1/\sqrt{P_{\mathrm{succ}}})=\Ot(\sqrt d)\) rounds.
+
+Each amplification round applies the polynomial transformation implementing the exponential once. That polynomial has degree
+\(\Ot(\beta)\), since the exponent has scale \(O(\beta)\), so each round costs \(\Ot(\beta)\). Multiplying,
+\[
+    \underbrace{\Ot(\sqrt d)}_{\text{rounds}}\times\underbrace{\Ot(\beta)}_{\text{per round}}=\Ot(\beta\sqrt d).
+\]
+Choosing the internal approximation precision small enough makes the output within total variation distance \(\delta\) of
+\(G(C\T w)\), with only polylogarithmic overhead in \(d\) and \(1/\delta\).
+\end{proof}
+
+The factor \(\sqrt d\) is the quadratic quantum improvement over a classical linear scan. The factor \(\beta\) comes from the
+scale of the cumulative vector: a larger \(\norm w_1\) means a larger possible score range, and therefore a higher-degree
+polynomial is needed to implement the coherent exponential transformation.
+
+%-----------------------------------------------------------------------------
+\section{Sparse quantum Gibbs sampler}\label{sec:sparse-sampler}
+%-----------------------------------------------------------------------------
+
+In the sparse model, each row and column of \(C\) has at most \(s\) nonzero entries. The sparse sampler replaces the dense
+dimension factor \(\sqrt d\) by \(\sqrt s\), at the cost of a worse dependence on the scale parameter \(\beta\).
+
+The proof is more technical than in the dense case; the main idea is the following. We split the coordinates into \emph{light}
+coordinates, where \(h_j\) is small, and \emph{heavy} coordinates, where \(h_j\) is large. We then sample the two parts from
+different \emph{proposal distributions}: the trial distributions used before a coherent accept/reject step. For light
+coordinates the Gibbs weights are close to uniform, so a uniform proposal is efficient. For heavy coordinates a uniform proposal
+would almost always be rejected, so we exploit sparsity to propose them directly. A threshold polynomial decides, coordinate by
+coordinate, which proposal is used. Mixing the two accepted parts with the correct weights then recombines them into the Gibbs
+distribution.
+
+\begin{lemma}[Sparse quantum Gibbs sampler]\label{lem:sparse-gibbs}
+Let \(C\in[-1,1]^{r\times d}\) have row and column sparsity at most \(s\), let \(w\in\R^r_{\ge0}\) be stored in the tree of
+\Cref{lem:tree}, and suppose that \(\norm w_1\le\beta\) for some \(\beta\ge1\). Given sparse quantum query access to \(C\), there
+is a quantum algorithm that outputs an index \(j\in[d]\) drawn from a distribution \(\widetilde p\) with
+\[
+    \TV\!\left(\widetilde p,\,G(C\T w)\right)\le\delta,
+\]
+using \(\Ot(\beta^{3/2}\sqrt s)\) quantum queries to \(C\) and \(\Ot(\beta^{3/2}\sqrt s)\) additional gates.
+\end{lemma}
+
+\begin{proof}
+Write
+\[
+    u_j=(C\T w)_j=\sum_i w_iC_{ij},
+    \qquad
+    h_j=\sum_i w_i|C_{ij}|,
+\]
+so \(|u_j|\le h_j\). Since each row of \(C\) has at most \(s\) nonzero entries,
+\[
+    \sum_{j=1}^d h_j
+    =
+    \sum_i w_i\sum_j |C_{ij}|
+    \le
+    s\sum_i w_i
+    \le
+    \beta s.
+\]
+
+If \(\beta s>d/4\), then \(\beta\sqrt d<\beta\sqrt{4\beta s}=2\beta^{3/2}\sqrt s\), so the dense sampler of
+\Cref{lem:dense-gibbs} already achieves the claimed bound and there is nothing to prove. We may therefore assume
+\(\beta s\le d/4\). 
+
+For readability, write \(Q(h_j)\) for a threshold polynomial applied to the scaled input \(h_j/\beta\), chosen so that, up to a
+small approximation error,
+\[
+    Q(h_j)\approx0
+    \quad\text{for }h_j\le\tfrac12,
+    \qquad
+    Q(h_j)\approx1
+    \quad\text{for }h_j\ge1.
+\]
+Thus \(1-Q(h_j)^2\) approximately selects the light coordinates and \(Q(h_j)^2\) approximately selects the heavy ones; on 
+the overlap \([\tfrac12,1]\), either choice is acceptable.
+
+\emph{Light coordinates (\(h_j\) small).}
+On coordinates with \(h_j\le1\), we have \(|u_j|\le1\), so the Gibbs weights are close to uniform across them. Start from a
+uniform proposal over all coordinates, suppress the heavy ones with the threshold polynomial, and apply the coherent
+exponential transformation. The accepted branch then carries probability weight proportional to
+\[
+    (1-Q(h_j)^2)\,e^{u_j}.
+\]
+Because at least \(d/2\) coordinates satisfy \(h_j\le1/2\), this partial procedure has \(\Omega(1)\) success probability, up to
+polylogarimic factors.
+
+\emph{Heavy coordinates (\(h_j\) large).}
+A uniform proposal is wasteful for heavy coordinates, so we use sparsity. Prepare a state by first sampling \(i\) with amplitude
+proportional to \(\sqrt{w_i/\beta}\) and then choosing one of the at most \(s\) nonzero entries in row \(i\). This proposes
+coordinate \(j\) with probability proportional to \(h_j/(\beta s)\). The proposal is biased by the factor \(h_j\), so we debias
+it by a coherent transformation proportional to \(1/\sqrt{h_j}\), using the reciprocal-square-root polynomial from 
+\Cref{fact:poly-recip}, following Gily\'en et al.~\cite{GSLW19}. Together with the threshold polynomial and the coherent
+exponential, the accepted branch carries probability weight proportional to
+\[
+    Q(h_j)^2\,e^{u_j},
+\]
+and the sparse proposal succeeds with probability \(\Omega(1/(\beta s))\).
+
+\emph{Combining the two parts.}
+The light procedure produces weights proportional to \((1-Q(h_j)^2)e^{u_j}\), while the heavy procedure produces weights
+proportional to \(Q(h_j)^2 e^{u_j}\). Running each with probability proportional to its normalizing constant, the per-coordinate
+weights add to
+\[
+    (1-Q(h_j)^2)\,e^{u_j}+Q(h_j)^2\,e^{u_j}=e^{u_j},
+\]
+so the soft indicator \(Q^2\) cancels between the two parts and the combined accepted distribution is exactly \(G(C\T w)\), up to
+the internal polynomial approximation error.
+
+\emph{Cost.}
+The combined procedure has success probability \(\Omega(1/(\beta s))\): the light proposal succeeds with constant probability,
+and the heavy proposal succeeds with probability \(\Omega(1/(\beta s))\). Amplitude amplification against this success
+probability uses \(\Ot(\sqrt{\beta s})\) rounds, and each round applies the threshold, reciprocal-square-root, and exponential
+transformations. The exponential transformation dominates and has degree \(\Ot(\beta)\). Hence the total cost is
+\[
+    \underbrace{\Ot(\sqrt{\beta s})}_{\text{rounds}}\times\underbrace{\Ot(\beta)}_{\text{per round}}
+    =\Ot(\beta^{3/2}\sqrt s).
+\]
+Choosing the internal approximation errors small enough gives total variation distance at most \(\delta\), with only
+polylogarithmic overhead in the dimension and in \(1/\delta\).
+\end{proof}
+
+The sparse sampler is the source of the exponent \(3.5\) in the final sparse complexity. Compared with the dense sampler, it
+carries an extra factor \(\sqrt\beta\): the heavy proposal is accepted with probability \(\Omega(1/(\beta s))\), rather than the
+dense \(\Omega(1/(ed))\), so amplitude amplification needs \(\Ot(\sqrt{\beta s})\) rather than \(\Ot(\sqrt d)\) rounds. Since
+\(\sqrt{\beta s}=\sqrt\beta\cdot\sqrt s\), this turns the dense dependence \(\beta\) into \(\beta^{3/2}\).
+
+%-----------------------------------------------------------------------------
+\section{Quantum multiplicative-weights algorithm}\label{sec:quantum-mw}
+%-----------------------------------------------------------------------------
+
+The final quantum algorithm is obtained by replacing the two exact Gibbs samplers in \Cref{alg:mw-fixed} with the quantum Gibbs
+samplers of \Cref{lem:dense-gibbs} in the dense model, or with those of \Cref{lem:sparse-gibbs} in the sparse model. Recall that
+\(G(\cdot)\) denotes the Gibbs distribution of \Cref{def:gibbs}, \(A\in[-1,1]^{m\times n}\) is the payoff matrix, and
+\(X\in\R^m_{\ge0}\), \(Y\in\R^n_{\ge0}\) are Alice's and Bob's cumulative vectors. The row sampler draws
+\[
+    i_t\sim G(AY),
+\]
+which is the generic quantum sampler with \(C\T=A\) (i.e.\ \(C=A\T\)), \(w=Y\), dimension \(d=m\), and scale \(\beta=\norm Y_1\).
+The column sampler draws
+\[
+    j_t\sim G(-A\T X),
+\]
+which is the generic sampler with \(C=-A\), \(w=X\), dimension \(d=n\), and scale \(\beta=\norm X_1\).
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\KwIn{Quantum oracle access to \(A\in[-1,1]^{m\times n}\), accuracy \(\eps\in(0,1]\), failure probability \(\rho\in(0,1)\)}
+\KwOut{An \(\eps\)-optimal pair \((\bar x,\bar y)\in\DeltaK{m}\times\DeltaK{n}\)}
+
+Set \(\eta\leftarrow\eps/4\)\;
+Set \(T\leftarrow\left\lceil 16\eps^{-2}\ln(mn/\rho)\right\rceil\)\;
+Set \(\delta_{\mathrm{samp}}\leftarrow \rho/(4T)\)\;
+Set \(X\leftarrow0\in\R^m\) and \(Y\leftarrow0\in\R^n\)\;
+
+\For{\(t=0,\dots,T-1\)}{
+  Quantum-Gibbs-sample a row \(i_t\in[m]\) from a \(\delta_{\mathrm{samp}}\)-approximation of \(G(AY)\)\;
+  Quantum-Gibbs-sample a column \(j_t\in[n]\) from a \(\delta_{\mathrm{samp}}\)-approximation of \(G(-A\T X)\)\;
+  Update \(X\leftarrow X+\eta e_{i_t}\)\;
+  Update \(Y\leftarrow Y+\eta e_{j_t}\)\;
+}
+\Return{\(\bar x\leftarrow X/\norm X_1\), \(\bar y\leftarrow Y/\norm Y_1\)}\;
+\caption{Quantum multiplicative-weights algorithm for matrix games}
+\label{alg:quantum}
+\end{algorithm}
+
+The update of \(X\) records the rows sampled by Alice, and the update of \(Y\) records the columns sampled by Bob. The score
+\(AY\) evaluates every row against Bob's current empirical column-play \(\bar y\propto Y\). Its \(i\)-th entry is the cumulative
+payoff Alice would have obtained by always playing row \(i\) against Bob's sampled columns. Therefore, Alice's Gibbs step
+up-weights the rows that have performed well so far. Symmetrically, \(-A\T X\) scores each column by the negative cumulative
+payoff it gave to Alice's sampled rows, so Bob's Gibbs step up-weights the columns that have kept Alice's payoff low. After 
+\(t\) iterations, both \(X\) and \(Y\) are \(t\)-sparse and are stored in the trees of \Cref{lem:tree}, so every state 
+preparation inside the samplers costs \(\Ot(1)\) gates.
+
+%-----------------------------------------------------------------------------
+\section{Dense query complexity}\label{sec:dense-complexity}
+%-----------------------------------------------------------------------------
+
+We now sum the dense per-iteration cost over the \(T\) rounds. The only iteration-dependent quantity is the scale
+\(\beta_t=\norm{X(t)}_1=\norm{Y(t)}_1=t\eta\). Summing this linear cost over \(T=\Ot(\eps^{-2})\) rounds is what generates the 
+extra power of \(1/\eps\).
+
+\begin{lemma}[Dense query complexity]\label{lem:dense-cost}
+In the dense model, the \(t\)-th iteration of \Cref{alg:quantum} uses \(\Ot\big((\sqrt m+\sqrt n)(1+t\eps)\big)\) quantum queries
+and gates, and the total over \(T=\lceil16\eps^{-2}\ln(mn/\rho)\rceil\) iterations is
+\[
+    \Ot\!\left(\frac{\sqrt m+\sqrt n}{\eps^3}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+At iteration \(t\), the cumulative vectors satisfy \(\norm{X(t)}_1=\norm{Y(t)}_1=t\eta\). Since \(\eta=\eps/4\),
+\[
+    \norm{X(t)}_1,\norm{Y(t)}_1=O(1+t\eps),
+\]
+where the additive \(1\) keeps the scale at least one, as \Cref{lem:dense-gibbs} requires. The row sampler is an instance of
+\Cref{lem:dense-gibbs} with dimension \(m\) and scale \(\beta_t=O(1+t\eps)\), costing \(\Ot(\sqrt m\,(1+t\eps))\). The column
+sampler has dimension \(n\) and the same scale, costing \(\Ot(\sqrt n\,(1+t\eps))\). Iteration \(t\) therefore costs
+\(\Ot\big((\sqrt m+\sqrt n)(1+t\eps)\big)\).
+
+Summing over the \(T\) iterations and taking out the dimension factor,
+\begin{align*}
+    \sum_{t=0}^{T-1}\Ot\!\big((\sqrt m+\sqrt n)(1+t\eps)\big)
+    &=
+    \Ot\!\left((\sqrt m+\sqrt n)\sum_{t=0}^{T-1}(1+t\eps)\right)\\
+    &=
+    \Ot\!\left((\sqrt m+\sqrt n)\Big(T+\eps\tfrac{T(T-1)}{2}\Big)\right)\\
+    &=
+    \Ot\!\big((\sqrt m+\sqrt n)(T+\eps T^2)\big).
+\end{align*}
+
+Here we used
+\[
+    \sum_{t=0}^{T-1}1=T,
+    \qquad
+    \sum_{t=0}^{T-1}t=\frac{T(T-1)}{2}=O(T^2).
+\]
+With \(T=\Ot(\eps^{-2})\), we have \(T=\Ot(\eps^{-2})\) and
+\(\eps T^2=\Ot(\eps^{-3})\). The second term dominates, giving $\Ot\!\big((\sqrt m+\sqrt n)\eps^{-3}\big)$.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Sparse query complexity}\label{sec:sparse-complexity}
+%-----------------------------------------------------------------------------
+
+We now repeat the same summation argument for the sparse sampler. The structure is identical to the dense case: at iteration
+\(t\), the only changing parameter is the total mass of the cumulative vectors,
+\[
+    \beta_t=\norm{X(t)}_1=\norm{Y(t)}_1=t\eta.
+\]
+The difference is that the sparse Gibbs sampler has cost proportional to \(\beta_t^{3/2}\sqrt{s}\), rather than
+\(\beta_t\sqrt{d}\). Thus the dependence on the dimension is replaced by the sparsity parameter \(s\), but the dependence on the
+scale is worse by a factor \(\sqrt{\beta_t}\). Therefore, after using \(\eta=\eps/4\) and the usual harmless lower bound
+\(\beta_t\ge1\), the cost of iteration \(t\) is controlled by
+\[
+    \sqrt{s}\,(1+t\eps)^{3/2}.
+\]
+The total sparse complexity is obtained by summing this quantity over the
+\(T=\Theta(\eps^{-2}\log(mn/\rho))\) iterations.
+
+
+\begin{lemma}[Sparse query complexity]\label{lem:sparse-cost}
+Assume \(A\) has row and column sparsity at most \(s\). In the sparse model, the \(t\)-th iteration of \Cref{alg:quantum} uses
+\(\Ot\big(\sqrt s\,(1+t\eps)^{3/2}\big)\) quantum queries and gates, and the total over
+\(T=\lceil16\eps^{-2}\ln(mn/\rho)\rceil\) iterations is
+\[
+    \Ot\!\left(\frac{\sqrt s}{\eps^{3.5}}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+By \Cref{lem:sparse-gibbs} with scale \(\beta_t=O(1+t\eps)\), the row sampler in iteration \(t\) costs
+\(\Ot(\sqrt s\,(1+t\eps)^{3/2})\), and the column sampler has the same cost. Hence iteration \(t\) costs
+\(\Ot(\sqrt s\,(1+t\eps)^{3/2})\), and the total is \(\sum_{t=0}^{T-1}\Ot(\sqrt s\,(1+t\eps)^{3/2})\).
+
+To bound the sum by an integral, note that \(f(t)=(1+\eps t)^{3/2}\) is nondecreasing in \(t\), so \(f(t)\le\int_t^{t+1}f(\tau)\,
+d\tau\). Summing this over \(t=0,\dots,T-1\) combines the integration intervals into \([0,T]\), giving
+\[
+    \sum_{t=0}^{T-1}(1+\eps t)^{3/2}
+    \le
+    \int_0^T(1+\eps t)^{3/2}\,dt
+    =
+    \frac{2}{5\eps}\Big((1+\eps T)^{5/2}-1\Big).
+\]
+Since \(T=\Ot(\eps^{-2})\) gives \(1+\eps T=\Ot(\eps^{-1})\),
+\[
+    \frac{1}{\eps}(1+\eps T)^{5/2}
+    =
+    \Ot\!\left(\eps^{-1}\,\eps^{-5/2}\right)
+    =
+    \Ot(\eps^{-7/2}),
+\]
+so the total sparse cost is \(\Ot(\sqrt s\,\eps^{-7/2})=\Ot(\sqrt s\,\eps^{-3.5})\).
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Quantum upper bound}\label{sec:quantum-upper}
+%-----------------------------------------------------------------------------
+
+The exact-sampling guarantee (\Cref{thm:fixed-mw}) fixes the iteration count and proves
+correctness for the ideal algorithm. The robustness lemma (\Cref{lem:sampling-robustness}) shows that the quantum implementation
+loses only \(2T\delta_{\mathrm{samp}}\) in success probability. Finally, the two cost lemmas
+(\Cref{lem:dense-cost,lem:sparse-cost}) give the query complexities.
+
+\begin{theorem}[van Apeldoorn--Gily\'en upper bound~\cite{vAG19}]\label{thm:quantum}
+Assume quantum query access to \(A\in[-1,1]^{m\times n}\) and QCRAM access to the algorithm's data structure at unit cost. For
+every \(\eps\in(0,1]\) and failure probability \(\rho\in(0,1)\), \Cref{alg:quantum} outputs an \(\eps\)-optimal pair of
+strategies with probability at least \(1-\rho\). In the dense model, the query complexity is
+\[
+    \Ot\!\left(\frac{\sqrt m+\sqrt n}{\eps^3}\right).
+\]
+If \(A\) has row and column sparsity at most \(s\), then the sparse query complexity is
+\[
+    \Ot\!\left(\frac{\sqrt s}{\eps^{3.5}}\right).
+\]
+\end{theorem}
+
+\begin{proof}
+Consider first the ideal algorithm, in which both Gibbs samples in every round are exact. By \Cref{thm:fixed-mw}, after
+\(T=\lceil16\eps^{-2}\ln(mn/\rho)\rceil\) iterations, the returned pair is \(\eps\)-optimal with probability at least \(1-\rho\).
+
+The quantum implementation replaces each of the \(2T\) exact Gibbs draws by a \(\delta_{\mathrm{samp}}\)-approximate one. By
+\Cref{lem:sampling-robustness}, the total variation distance between the ideal transcript distribution and the quantum one is at
+most \(2T\delta_{\mathrm{samp}}\). Whether the algorithm succeeds is a deterministic function of the transcript, so the success
+probability can drop by at most this distance. It is therefore at least \((1-\rho)-2T\delta_{\mathrm{samp}}\). With
+\(\delta_{\mathrm{samp}}=\rho/(4T)\), the drop is at most \(\rho/2\), and replacing \(\rho\) by a constant multiple of \(\rho\) in
+the iteration count restores overall success probability at least \(1-\rho\). The dependence on \(\delta_{\mathrm{samp}}\) is
+only \(\log(1/\delta_{\mathrm{samp}})=\Ot(1)\) and is hidden in \(\Ot(\cdot)\).
+
+The query bounds are those of \Cref{lem:dense-cost,lem:sparse-cost}: summing the \(t\)-th-iteration cost over
+\(T=\Ot(\eps^{-2})\) iterations gives \(\Ot\big((\sqrt m+\sqrt n)\eps^{-3}\big)\) in the dense model and
+\(\Ot\big(\sqrt s\,\eps^{-3.5}\big)\) in the sparse model.
+\end{proof}
+
+%-----------------------------------------------------------------------------
+\section{Estimating the value of the game}\label{sec:value-estimation}
+%-----------------------------------------------------------------------------
+
+\Cref{alg:quantum} returns an \(\eps\)-optimal pair of strategies, but it does not directly return the value \(\vstar\) of the
+game. We show that recovering the value is cheap and does not affect the asymptotic cost.
+
+\begin{proposition}[Value estimation]\label{prop:value-estimation}
+Let \((\bar x,\bar y)\in\DeltaK{m}\times\DeltaK{n}\) be a fixed pair of strategies. Take \(k=O(\eps^{-2}\ln(1/\rho))\)
+independent samples \(i_1,\dots,i_k\sim\bar x\) and \(j_1,\dots,j_k\sim\bar y\), and define
+\(\widehat v=\tfrac1k\sum_{\ell=1}^k A_{i_\ell j_\ell}\). Then
+\[
+    \Prob\!\left[\,|\widehat v-\bar x\T A\bar y|>\eps\,\right]\le\rho.
+\]
+\end{proposition}
+
+\begin{proof}
+The quantity to estimate is a bilinear expectation:
+\[
+    \bar x\T A\bar y
+    =
+    \sum_{i,j}\bar x_i A_{ij}\bar y_j
+    =
+    \E_{\substack{i\sim\bar x\\ j\sim\bar y}}[A_{ij}].
+\]
+Drawing \(i_\ell\sim\bar x\) (index \(i_\ell\) with probability \(\bar x_{i_\ell}\)) and  \(j_\ell\sim\bar y\) independently 
+and evaluating \(A_{i_\ell j_\ell}\) therefore gives one unbiased Monte-Carlo sample of this expectation. Each sample lies 
+in \([-1,1]\), and the \(k\) samples are independent. 
+
+\begin{fact}[Hoeffding's inequality]\label{fact:hoeffding}
+Let \(Z_1,\dots,Z_k\) be independent random variables such that
+\(Z_\ell\in[a,b]\) for every \(\ell\). Then, for every \(\eps>0\),
+\[
+    \Prob\!\left[
+        \left|\frac1k\sum_{\ell=1}^k Z_\ell
+        -
+        \E\!\left[\frac1k\sum_{\ell=1}^k Z_\ell\right]
+        \right|
+        \ge \eps
+    \right]
+    \le
+    2\exp\!\left(-\frac{2k\eps^2}{(b-a)^2}\right).
+\]
+In particular, if \(Z_\ell\in[-1,1]\), then
+\[
+    \Prob\!\left[
+        \left|\frac1k\sum_{\ell=1}^k Z_\ell
+        -
+        \E\!\left[\frac1k\sum_{\ell=1}^k Z_\ell\right]
+        \right|
+        \ge \eps
+    \right]
+    \le
+    2\exp\!\left(-\frac{k\eps^2}{2}\right).
+\]
+\end{fact}
+
+We can apply Hoeffding's inequality for bounded independent variables, and get
+\[
+    \Prob\!\left[\,|\widehat v-\bar x\T A\bar y|>\eps\,\right]
+    \le
+    2\exp\!\left(-\frac{k\eps^2}{2}\right),
+\]
+which is at most \(\rho\) once \(k\ge2\eps^{-2}\ln(2/\rho)\).
+\end{proof}
+
+The samples from \(\bar x\) and \(\bar y\) are drawn from the trees of \Cref{lem:tree} in \(O(\log(m+n))\) time each, and each
+term \(A_{i_\ell j_\ell}\) costs one query to \(A\). Value estimation therefore costs \(\Ot(\eps^{-2})\) queries, dominated by
+the \(\Ot(\eps^{-3})\) dense cost or the \(\Ot(\eps^{-3.5})\) sparse cost of producing the strategies. Obtaining the value is
+therefore free relative to obtaining the pair of strategies.
+
+%=============================================================================
+
+
+
+
+
+
+\chapter{Experimental evaluation}\label{ch:experiments}
+We evaluate the classical multiplicative-weights algorithm on square matrix games. The experiments address these three questions: 
+whether the output of the fixed-iteration algorithm satisfies the requested accuracy (E1), whether the implementation performs 
+the prescribed number of entry queries (E2), and how many queries are actually needed to reach a satisfactory gap when the stopping 
+time is determined by it (E3). All three experiments use the update rule of Algorithm~4; no quantum algorithm is simulated.
+
+\section{Implementation and accuracy certificate}
+Alice maximizes and Bob minimizes. For strategies $(x,y)$, the certificate is
+\[
+ \operatorname{gap}(x,y)=\max_i(Ay)_i-\min_j(A^\top x)_j.
+\]
+The two unilateral improvement gains are nonnegative and sum to this gap. Consequently, $\operatorname{gap}(x,y)\le\varepsilon$ 
+implies an $\varepsilon$-Nash equilibrium and an $\varepsilon$-optimal pair. As seen in the previous sections, this provides a 
+sufficient certificate.
+
+The parameter $\varepsilon$ refers to accuracy, $\delta$ controls the failure probability of the fixed-horizon guarantee. As seen 
+in Theorem~6.3, we use
+\[
+ \eta=\varepsilon/4,\qquad
+ T_\delta=\left\lceil16\varepsilon^{-2}\ln(n^2/\delta)\right\rceil,
+ \qquad \mathbb{P}[\operatorname{gap}(x^{(T_\delta)},y^{(T_\delta)})\le\varepsilon]\ge1-\delta.
+\]
+A smaller $\delta$ increases $T_\delta$; it does not change the learning rate or the update rule.
+
+At each round, both pure strategies are sampled from the Gibbs distributions of the current scores, before either score vector is 
+updated. With $U=AY$ and $V=-A^\top X$, the updates read one column and one row:
+\[
+ U\leftarrow U+\eta A e_{j_t},\qquad
+ V\leftarrow V-\eta A^\top e_{i_t}.
+\]
+Each round charges exactly $2n$ entry queries, counting repeated reads, including the row--column intersection. After $t$ rounds, 
+$x^{(t)}=X/(t\eta)$ and $y^{(t)}=Y/(t\eta)$, so
+\begin{equation}
+ \operatorname{gap}(x^{(t)},y^{(t)})=\frac{\max_i U_i+\max_j V_j}{t\eta}.
+ \label{eq:scoregap}
+\end{equation}
+Thus checking the gap requires no additional matrix queries. Scanning the score vectors costs $O(n)$ arithmetic operations. 
+Independent full-matrix validations have a separate counter and are excluded from the algorithm's query count.
+
+\clearpage
+\section{Instance families and experimental design}
+We use the following families in $[-1,1]^{n\times n}$.
+\begin{itemize}
+\item \textbf{Uniform:} each entry is drawn independently from the uniform distribution on $[-1,1]$.
+\item \textbf{Rademacher:} each entry equals $-1$ or $+1$ with probability $1/2$.
+\item \textbf{Planted saddle:} start with a uniform matrix, choose a random position $(i^*,j^*)$, and set $v=0.25$. Draw the 
+saddle row from $[v,1]$ and the saddle column from $[-1,v]$, restoring their intersection to exactly $v$. Then
+\[
+ A_{i^*j}\ge v\quad\text{for every }j,\qquad
+ A_{ij^*}\le v\quad\text{for every }i.
+\]
+Alice can guarantee at least $v$ by playing $i^*$, while Bob can guarantee that Alice receives at most $v$ by playing $j^*$. 
+Therefore the game value is exactly $v$.
+\end{itemize}
+
+The parameter grids are $\varepsilon\in\{0.4,0.3,0.2,0.1\}$ and, where applicable, $\delta\in\{0.1,0.05\}$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lXll@{}}
+\toprule
+Experiment & Dimensions $n$ & Families & Trials/config.\\
+\midrule
+E1: accuracy & $16,64,256,512,1024,2048,4096$ & All three & 100\\
+E2: fixed queries & $2^5,2^6,\ldots,2^{15}$ & Uniform & 1\\
+E3: adaptive queries & $2^5,2^6,\ldots,2^{12}$ & All three & 100\\
+ & $8192$ & All three & 25\\
+ & $16384$ & All three & 10\\
+ & $32768$ & All three & 5\\
+\bottomrule
+\end{tabularx}
+\caption{Configuration grid.}
+\end{table}
+
+There are 168 E1 configurations, 88 E2 configurations, and 132 E3 configurations. E1 contains 16,800 fixed-horizon outcomes. 
+E3 contains 10,080 stopping-time measurements. Its largest configurations use fewer repetitions because generating and storing 
+the input matrix is expensive.
+
+The implementation uses C++23 with \texttt{-O3} and \texttt{std::mt19937\_64}. Each configuration has independently seeded 
+trials.
+
+Scores and gap calculations use 64-bit floating point. Payoffs also use 64-bit storage except at $n=32768$, where 32-bit storage 
+limits the matrix to 4~GiB. Matrix construction and storage preparation are not considered for the entry-query count.
+
+\clearpage
+\section{Correctness and the finite-time guarantee (E1)}
+For each configuration, we measure the gap after $T_\delta$ iterations, regardless of whether the gap had already been met. All 
+100 trials in every configuration satisfy $\operatorname{gap}\le\varepsilon$: \textbf{16,800 successes out of 16,800 trials}.
+
+For a single 100-trial configuration, the 95\% Wilson score interval for the success probability is $[0.9630,1.0000]$, compared 
+with the theoretical targets $0.90$ and $0.95$. This interval concerns the experiment's joint instance-and-algorithm sampling 
+distribution. The measurements are consistent with the theorem; they do not prove its guarantee for every possible input, nor 
+establish that the true failure probability is zero.
+
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+$n$ & Family & $\varepsilon=0.4$ & $0.3$ & $0.2$ & $0.1$ \\
+\midrule
+64 & Uniform & 0.08386 & 0.06204 & 0.04110 & 0.02058 \\
+64 & Rademacher & 0.14139 & 0.10607 & 0.07032 & 0.03624 \\
+64 & Planted & 0.08022 & 0.05979 & 0.03963 & 0.01967 \\
+\midrule
+4096 & Uniform & 0.08698 & 0.06455 & 0.04219 & 0.02053 \\
+4096 & Rademacher & 0.16048 & 0.12040 & 0.07949 & 0.03915 \\
+4096 & Planted & 0.08943 & 0.06679 & 0.04432 & 0.02206 \\
+\bottomrule
+\end{tabular}
+\caption{Mean final gap over 100 trials per configuration, at $\delta=0.1$. The larger dimension remains well within the requested 
+tolerance.}
+\end{table}
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/e1_accuracy_by_dimension.pdf}
+\caption{Mean normalized final gap across dimensions. Colors identify $\varepsilon$; solid curves use $\delta=0.1$, dashed curves 
+$\delta=0.05$. Every plotted mean summarizes 100 trials.}
+\end{figure}
+
+For a fixed family and dimension, the achieved gap is approximately proportional to $\varepsilon$ over the tested grid. This is an 
+empirical pattern, not an exact invariance. The dimension also matters: Rademacher mean normalized gaps rise from about $0.29$ at 
+$n=16$ to about $0.40$ at $n=4096$ for $\delta=0.1$. Uniform and planted normalized gaps remain close to $0.2$.
+
+The Rademacher family has the largest final gaps among these three families. This observation does not establish that it is 
+worst-case over all matrices in $[-1,1]^{n\times n}$. Independent direct gap checks agree with the incremental-score identity to 
+within $4.36\cdot10^{-14}$; the queries used for these checks are recorded separately.
+
+\clearpage
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/e1_uniform_n4096_gaps.pdf}
+\caption{Distribution of the normalized final gap for uniform matrices with $n=4096$. Each histogram contains 100 trials. The 
+horizontal range is enlarged around the observed values; the success threshold $\operatorname{gap}/\varepsilon=1$ lies  outside 
+    this view.}
+\end{figure}
+
+The histograms show variation across independently generated matrices and randomized trajectories. Their substantial overlap 
+indicates that dividing by $\varepsilon$ removes most of the accuracy dependence for this family and dimension. The two 
+failure-probability settings use paired trajectories and different horizons, so their histograms should not be interpreted as 
+independent samples of 400 additional runs.
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/e1_uniform_n4096_trajectories.pdf}
+\caption{Gap trajectories for uniform matrices with $n=4096$, continued to $T_{0.05}$. Each panel shows 100 trials, the target 
+    gap, and the fixed-time theoretical bound. The vertical range focuses on the observed gaps; larger, uninformative bound 
+    values are outside the plot.}
+\end{figure}
+
+The proof of Theorem~6.3 gives, for any fixed iteration $t$,
+\[
+ \mathbb{P}\!\left[\operatorname{gap}(x^{(t)},y^{(t)})\le
+ \frac{4\ln(n^2/\delta)}{t\varepsilon}+\frac{3\varepsilon}{4}\right]
+ \ge1-\delta.
+\]
+The dashed curve evaluates this bound separately at each $t$. It is a \emph{pointwise} probability guarantee; it is not a 
+simultaneous guarantee for every checkpoint on a random trajectory.
+
+The curves reach the requested tolerance well before the prescribed horizon in these tests. However, the gap need not 
+decrease monotonically. Recording a first crossing and evaluating the final iterate answer different questions: a crossing 
+at $\tau<T_\delta$ does not by itself guarantee that the gap at $T_\delta$ remains below $\varepsilon$. E1 checks the latter 
+directly. Trajectory figures use geometric checkpoints for readability, whereas the first-crossing measurement checks 
+\emph{every} iteration.
+
+\clearpage
+\section{Fixed-horizon query accounting (E2)}
+Each round reads one row and one column. Therefore the total number of algorithm queries is deterministic once 
+$(n,\varepsilon,\delta)$ is 
+fixed:
+\[
+ Q_{\rm fixed}=2nT_\delta,\qquad
+ \frac{Q_{\rm fixed}}{n^2}=\frac{2T_\delta}{n}.
+\]
+In all 88 square configurations, the measured counter matches this formula exactly. One run per configuration is sufficient, 
+since the number of queries are independent on the sampled indices. With E2 we validate the correctness of the implementation 
+horizon; it does not measure randomness in the time needed to reach a satisfactory solution.
+
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$n$ & 64 & 256 & 1024 & 4096 & 8192 & 16384 & 32768\\
+$Q_{\rm fixed}/n^2$ & 59.0 & 18.6 & 5.61 & 1.64 & 0.882 & 0.471 & 0.251\\
+\bottomrule
+\end{tabular}
+\caption{Measured query ratio at $\varepsilon=0.3$, $\delta=0.1$, equal to $2T_\delta/n$.}
+\end{table}
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/e2_fixed_query_scaling.pdf}
+\caption{Fixed-horizon query counts divided by $n^2$. Circles are measured counts; black crosses show the exact formula. The 
+    dotted line is the cost of reading every entry once.}
+\end{figure}
+
+At $\delta=0.1$, the first tested dimensions where $Q_{\rm fixed}<n^2$ are $4096$, $8192$, and $32768$ for $\varepsilon=0.4$, 
+$0.3$, and $0.2$, respectively. For $\varepsilon=0.1$, the crossing is beyond the tested range. These are grid-dependent 
+crossover observations, not the exact smallest integers with this property.
+
+A query ratio below one at a particular dimension means fewer queries than a full scan. The asymptotic condition is instead: 
+for fixed $\varepsilon$ and $\delta$,
+\[
+ \frac{Q_{\rm fixed}}{n^2}
+ =O\!\left(\frac{\log n}{\varepsilon^2 n}\right)\longrightarrow0.
+\]
+This follows from the formula itself. The plots show that this behavior is real, as the lines tend to zero as $n$, the dimension 
+of the matrix, grows.
+
+
+\clearpage
+\section{Queries until the first satisfactory iterate (E3)}
+E3 keeps the same initialization, Gibbs sampling, and learning rate $\eta=\varepsilon/4$, but uses the stopping time
+\[
+ \tau=\min\{t\ge1:\operatorname{gap}(x^{(t)},y^{(t)})\le\varepsilon\},
+ \qquad Q_{\rm adaptive}=2n\tau.
+\]
+There is no $\delta$ sweep: the learning rule and the stopping condition do not involve $\delta$. A generous computational cap is
+\[
+ C=100\left\lceil16\varepsilon^{-2}\ln(n^2/0.05)\right\rceil.
+\]
+The constant $0.05$ only sets the cap. A run without a crossing by $C$ would be recorded as $\tau>C$, not as a successful stopping 
+measurement. All 10,080 recorded trajectories reached the target before the cap; no run was censored.
+
+When an E1 trajectory is available, E3 records its first crossing while E1 continues to the required horizon. If no crossing has 
+occurred by that horizon, the trajectory continues up to the cap. Thus the measurements share a trajectory without changing either 
+experiment's definition. This is a stopping-rule variant of the direct two-distribution Algorithm~4, rather than a separate 
+implementation of the skew-symmetric reduction in Chapters~3--4.
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/e3_adaptive_query_scaling.pdf}
+\caption{Adaptive query ratio $2\tau/n$. Curves are trial means and shaded bands span the observed minimum and maximum; they are 
+    not confidence intervals. Trial counts are 100 through $n=4096$, then 25, 10, and 5. The dotted line represents one full 
+    matrix scan.}
+\end{figure}
+
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Family & $\varepsilon=0.4$ & $0.3$ & $0.2$ & $0.1$ \\
+\midrule
+Uniform & $136.0\pm10.0$ & $246.2\pm11.8$ & $543.8\pm69.2$ & $2402.4\pm225.4$ \\
+Rademacher & $408.2\pm11.8$ & $699.0\pm37.4$ & $1485.4\pm122.3$ & $5602.2\pm367.8$ \\
+Planted & $507.4\pm19.2$ & $893.0\pm25.9$ & $2014.2\pm25.1$ & $8275.6\pm72.7$ \\
+\bottomrule
+\end{tabular}
+\caption{First-crossing iteration counts at $n=32768$, reported as mean $\pm$ sample standard deviation over five trials. 
+    Multiplying by $65536=2n$ gives the corresponding entry-query counts.}
+\end{table}
+
+The stopping times vary with the matrix, the sampling sequence, the family, and the accuracy. This is the variability that the 
+deterministic E2 counter cannot reveal. A successful E3 output is checked against the actual gap criterion, rather than accepted 
+solely because a prescribed iteration budget has elapsed.
+
+\clearpage
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/e3_query_savings.pdf}
+\caption{Fixed-horizon queries divided by mean adaptive queries, $T_{0.05}/\overline\tau$. The comparator uses $\delta=0.05$; 
+    the adaptive runs themselves have no failure-probability parameter. This is a ratio of mean query costs, not a wall-clock 
+    speedup.}
+\end{figure}
+
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method / family & $\varepsilon=0.4$ & $0.3$ & $0.2$ & $0.1$ \\
+\midrule
+Adaptive / Uniform & 256 & 512 & 1024 & 8192 \\
+Adaptive / Rademacher & 512 & 1024 & 4096 & 16384 \\
+Adaptive / Planted & 1024 & 2048 & 4096 & 16384 \\
+\midrule
+Fixed ($\delta=0.1$) & 4096 & 8192 & 32768 & $>32768$ \\
+\bottomrule
+\end{tabular}
+\caption{First tested dimension where the \emph{mean} adaptive query count is below $n^2$, compared with the fixed-horizon 
+    count at $\delta=0.1$. These are empirical grid crossings; the adaptive criterion here concerns the mean, not every 
+    possible trial.}
+\end{table}
+
+At $n=32768$ and $\varepsilon=0.1$, the mean adaptive query ratios are 0.147, 0.342, 0.505 for uniform, Rademacher, and 
+planted matrices, respectively. Relative to the fixed horizon with $\delta=0.05$, this corresponds to mean-query savings 
+by factors of 15.8, 6.8, 4.6. These largest-size estimates use five trials per configuration, so their observed ranges 
+are descriptive rather than precise estimates of rare-event behavior.
+
+Final-horizon accuracy and first-crossing cost need not rank input families in the same order. The planted family has final 
+gaps comparable to the uniform family, but requires more iterations to reach the target in these tests. Thus a small final 
+gap alone does not quantify how much of the prescribed horizon could have been avoided.
+
+The relation between $T_\delta$ and $\tau$ is probabilistic:
+\[
+ \{\operatorname{gap}(x^{(T_\delta)},y^{(T_\delta)})\le\varepsilon\}
+ \subseteq\{\tau\le T_\delta\},\qquad
+ \mathbb{P}(\tau\le T_\delta)\ge1-\delta.
+\]
+There is no deterministic ordering valid for every random run. Moreover, the same potential argument gives the tail bound
+\[
+ \mathbb{P}(\tau>t)\le
+ \min\{1,n^2\exp(-\varepsilon^2t/16)\}.
+\]
+Indeed, no crossing by $t$ implies a gap above $\varepsilon$ at that fixed time; applying the potential bound at time $t$ 
+yields this inequality. Summing the tail shows that the uncapped stopping version has expected query complexity 
+$O(n\varepsilon^{-2}\log n)$ for $n\ge2$. Its exact gap check uses the already available scores.
+
+The experiments quantify the finite-size behavior on the three specified families. They do not identify worst-case inputs 
+or prove a sharper asymptotic bound. Likewise, the deterministic lower bound of Chapter~5 is a worst-case statement for 
+algorithms required to work on every input; it is not an instance-by-instance claim about these sampled games. Input 
+generation, storage preparation, validation, and plotting are not included in the entry-query comparisons.
+
+
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Bibliography}
+
+\bibitem{GK95}
+M.~D.~Grigoriadis and L.~G.~Khachiyan.
+\newblock A sublinear-time randomized approximation algorithm for matrix games.
+\newblock \emph{Operations Research Letters}, 18(2):53--58, 1995.
+
+\bibitem{vAG19}
+J.~van Apeldoorn and A.~Gily\'en.
+\newblock Quantum algorithms for zero-sum games.
+\newblock arXiv:1904.03180, 2019.
+
+\bibitem{vonNeumann1928}
+J.~von Neumann.
+\newblock Zur Theorie der Gesellschaftsspiele.
+\newblock \emph{Mathematische Annalen}, 100:295--320, 1928.
+
+\bibitem{Brown51}
+G.~W.~Brown.
+\newblock Iterative solution of games by fictitious play.
+\newblock In T.~C.~Koopmans, editor, \emph{Activity Analysis of Production and Allocation}, Cowles Commission Monograph. 
+        Wiley, 1951.
+
+\bibitem{Robinson1951}
+J.~Robinson.
+\newblock An iterative method of solving a game.
+\newblock \emph{Annals of Mathematics}, 54(2):296--301, 1951.
+
+\bibitem{Shapiro1958}
+H.~N.~Shapiro.
+\newblock Note on a computation method in the theory of games.
+\newblock \emph{Communications on Pure and Applied Mathematics}, 11:587--593, 1958.
+
+\bibitem{LittlestoneWarmuth1994}
+N.~Littlestone and M.~K.~Warmuth.
+\newblock The weighted majority algorithm.
+\newblock \emph{Information and Computation}, 108(2):212--261, 1994.
+
+\bibitem{Brent1974}
+R.~P.~Brent.
+\newblock The parallel evaluation of general arithmetic expressions.
+\newblock \emph{Journal of the ACM}, 21(2):201--206, 1974.
+
+\bibitem{BHMT02}
+G.~Brassard, P.~H\o yer, M.~Mosca, and A.~Tapp.
+\newblock Quantum amplitude amplification and estimation.
+\newblock In \emph{Quantum Computation and Information}, volume 305 of \emph{Contemporary Mathematics}, pages 53--74. 
+        American Mathematical Society, 2002. arXiv:quant-ph/0005055.
+
+\bibitem{DH96}
+C.~D\"urr and P.~H\o yer.
+\newblock A quantum algorithm for finding the minimum.
+\newblock arXiv:quant-ph/9607014, 1996.
+
+\bibitem{vAGGdW17}
+J.~van Apeldoorn, A.~Gily\'en, S.~Gribling, and R.~de Wolf.
+\newblock Quantum SDP-solvers: better upper and lower bounds.
+\newblock In \emph{Proceedings of the 58th IEEE Symposium on Foundations of Computer Science (FOCS)}, pages 403--414, 
+        2017.
+
+\bibitem{GSLW19}
+A.~Gily\'en, Y.~Su, G.~H.~Low, and N.~Wiebe.
+\newblock Quantum singular value transformation and beyond: exponential improvements for quantum matrix arithmetics.
+\newblock In \emph{Proceedings of the 51st ACM Symposium on Theory of Computing (STOC)}, pages 193--204, 2019.
+
+\bibitem{GR02}
+L.~Grover and T.~Rudolph.
+\newblock Creating superpositions that correspond to efficiently integrable probability distributions.
+\newblock arXiv:quant-ph/0208112, 2002.
+
+\bibitem{KP17}
+I.~Kerenidis and A.~Prakash.
+\newblock Quantum recommendation systems.
+\newblock In \emph{Proceedings of the 8th Innovations in Theoretical Computer Science Conference (ITCS)}, 
+pages 49:1--49:21, 2017.
+
+\end{thebibliography}\end{document}
+
