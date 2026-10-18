@@ -20,12 +20,12 @@ as soon as the computed strategies satisfy the requested accuracy.
 
 ## Repository contents
 
-- **[report/](report/)** - The written report, including background, both for
+- **[report](report)** - The written report, including background, both for
   the classical and quantum concepts, algorithm descriptions, theoretical 
   analysis, and experimental results.
-- **[presentation/](presentation/)** - The slides for the seminar, presenting 
+- **[presentation](presentation)** - The slides for the seminar, presenting 
   the main ideas, guarantees, and findings.
-- **[code/](code/)** - Classical implementations, experiment scripts,
+- **[code](code)** - Classical implementations, experiment scripts,
   and generated figures. 
-- **[papers/](papers/)** - The reference papers underlying the seminar.
+- **[papers](papers)** - The reference papers underlying the seminar.
 
