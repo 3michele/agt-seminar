@@ -6,3 +6,13 @@ __pycache__/
 
 # Local experimental measurements, derived tables, and logs
 /code/results/
+
+# Executables produced by `make` in code/
+/code/main
+/code/augmented
+/code/augmented_large
+/code/crosscheck
+/code/adaptive_checks
+
+# Python virtual environment suggested in code/README.md
+.venv/

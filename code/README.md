@@ -15,6 +15,10 @@ make check syntax   # Checks that do not require archived data.
 make verify         # Full verification; requires the local results archive.
 ```
 
+The results archive (`results/`) is not distributed with the repository
+(see `.gitignore`). Without it, `check` and `syntax` still run; `smoke`,
+`validate`, `verify`, `analyze`, `figures`, and `log` do not.
+
 `make verify` runs these checks without changing the saved measurements:
 
 | Target | Checks |
@@ -210,4 +214,4 @@ timings depend on the machine.
 | `src/matrix.cpp`, `src/validation.cpp` | Storage, query counters, and direct gap checks |
 | `include/` | Public C++ interfaces |
 | `scripts/` | Runners, validation, analysis, and plotting |
-| `figures/`, `figures/original/` | Final and original plots |
+| `figures/` | Final plots (PDF and PNG) |
