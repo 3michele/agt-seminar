@@ -22,4 +22,5 @@ pdflatex -halt-on-error -output-directory=build main.tex
 ```
 
 The report is generated as `build/main.pdf`.
+A compiled copy is committed as [`main.pdf`](main.pdf).
 Compile twice to resolve cross-references and the table of contents.

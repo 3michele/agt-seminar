@@ -24,4 +24,5 @@ pdflatex -halt-on-error -output-directory=build main.tex
 ```
 
 The presentation is generated as `build/main.pdf`.
+A compiled copy is committed as [`main.pdf`](main.pdf).
 Compile twice to resolve references and navigation information.
