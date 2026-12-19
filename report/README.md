@@ -8,12 +8,11 @@ the classical experiments and discusses their results.
 ## Contents
 
 - `main.tex` - Main LaTeX source.
-- `figures/` - Figures and other assets used by the report.
+- `figures/` - Figures used by the report.
 
 ## Compilation
 
-From this directory, with a LaTeX installation containing the packages
-declared in `main.tex`:
+From this directory:
 
 ```bash
 mkdir -p build
@@ -22,5 +21,3 @@ pdflatex -halt-on-error -output-directory=build main.tex
 ```
 
 The report is generated as `build/main.pdf`.
-A compiled copy is committed as [`main.pdf`](main.pdf).
-Compile twice to resolve cross-references and the table of contents.

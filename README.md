@@ -1,7 +1,7 @@
 # Approximate Nash Equilibria in Two-Player Zero-Sum Matrix Games
 
 Seminar for the *Algorithmic Game Theory* course, MSc in Computer Science,
-University of Pisa. Author: Michele Mattioli.
+University of Pisa, AY 2025/2026.
 
 **Read the [report (PDF)](report/main.pdf)** or
 **the [slides (PDF)](presentation/main.pdf).**
@@ -15,10 +15,10 @@ The seminar studies how to compute approximate solutions efficiently,
 with particular attention to how much of the payoff matrix an algorithm
 needs to read.
 
-Starting from the basic definitions and the minimax theorem, it develops
-the classical randomized algorithm of Grigoriadis–Khachiyan, explains why
-deterministic approximation still faces a worst-case query barrier, and
-introduces the quantum approach of van Apeldoorn–Gilyén.
+Starting from the basic definitions and the minimax theorem, we develop
+the classical randomized algorithm of Grigoriadis–Khachiyan, explaining why
+deterministic approximation still faces a worst-case query barrier, introducing 
+the quantum approach of van Apeldoorn–Gilyén.
 
 | Result | Entry queries / cost |
 |---|---|
@@ -30,22 +30,19 @@ introduces the quantum approach of van Apeldoorn–Gilyén.
 The experimental evaluation examines the classical algorithm's accuracy,
 verifies its query accounting, and measures the savings obtained by stopping
 as soon as the computed strategies satisfy the requested accuracy.
-It covers square matrices up to n = 32768 (about 10⁹ entries).
 
 ## Repository contents
 
-- **[report](report)** - The written report, including background, both for
-  the classical and quantum concepts, algorithm descriptions, theoretical
-  analysis, and experimental results.
-- **[presentation](presentation)** - The slides for the seminar, presenting
-  the main ideas, guarantees, and findings.
+- **[report](report)** - Written report for the seminar, with detailed proofs and 
+  explanations.
+- **[presentation](presentation)** - Slides for the seminar.
 - **[code](code)** - Classical implementations (C++23), experiment scripts
   (Python), and generated figures.
-- **[papers](papers)** - The reference papers underlying the seminar:
-  - `paper-0.pdf` - M. D. Grigoriadis and L. G. Khachiyan, *A sublinear-time
+- **[papers](papers)** - Reference papers underlying the seminar:
+  - `gk1995.pdf` - M. D. Grigoriadis and L. G. Khachiyan, *A sublinear-time
     randomized approximation algorithm for matrix games*, Operations Research
     Letters 18(2):53–58, 1995.
-  - `paper-1.pdf` - J. van Apeldoorn and A. Gilyén, *Quantum algorithms for
+  - `vag2019.pdf` - J. van Apeldoorn and A. Gilyén, *Quantum algorithms for
     zero-sum games*, arXiv:1904.03180, 2019.
 
 ## Quick start
@@ -61,5 +58,7 @@ Targets that replay or analyze them (`make smoke`, `make verify`,
 `make analyze`, `make figures`, `make log`) need that archive locally.
 See [code/README.md](code/README.md) for details.
 
-To rebuild the PDFs, see [report/README.md](report/README.md) and
-[presentation/README.md](presentation/README.md).
+## License
+
+The code, report and slides are released under the [MIT License](LICENSE).
+
