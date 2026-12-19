@@ -1,7 +1,7 @@
 # Approximate Nash Equilibria in Two-Player Zero-Sum Matrix Games
 
-Seminar for the *Algorithmic Game Theory* course, MSc in Computer Science,
-University of Pisa, AY 2025/2026.
+Seminar for *Algorithmic Game Theory*, MSc in Computer Science, University of 
+Pisa, AY 2025/2026.
 
 **Read the [report (PDF)](report/main.pdf)** or
 **the [slides (PDF)](presentation/main.pdf).**
